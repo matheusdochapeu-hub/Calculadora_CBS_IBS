@@ -46,11 +46,11 @@
       reducaoCbsPct: 60,
       reducaoIbsPct: 60,
       simplesNacional: {
-        sujeitoFatorR: false,
+        sujeitoFatorR: true,
         anexoFixo: null,
         anexoPadrao: 'III',
-        anexoSemFatorR: 'III',
-        notaFatorR: 'Pela LC 123/2006 (Art. 18, § 5º-B, inciso XVI), a fisioterapia é tributada diretamente no Anexo III (a partir de 6%), independentemente do Fator R.'
+        anexoSemFatorR: 'V',
+        notaFatorR: 'Pela LC 123/2006 (Art. 18, § 5º-B, XVI c/c § 5º-M, I), a fisioterapia sujeita-se ao Fator R: com folha/pró-labore ≥ 28% vai para o Anexo III (a partir de 6%); abaixo de 28% vai para o Anexo V (a partir de 15,5%).'
       },
       custoConselhoPjMensalRef: 55.00,
       destaque: '-60% CBS/IBS'
@@ -191,11 +191,11 @@
       reducaoCbsPct: 60,
       reducaoIbsPct: 60,
       simplesNacional: {
-        sujeitoFatorR: false,
+        sujeitoFatorR: true,
         anexoFixo: null,
         anexoPadrao: 'III',
-        anexoSemFatorR: 'III',
-        notaFatorR: 'Fonoaudiologia entra diretamente no Anexo III (6%) pela LC 123/2006 (Art. 18, § 5º-B, inciso XIX), sem depender do Fator R.'
+        anexoSemFatorR: 'V',
+        notaFatorR: 'Pela LC 123/2006 (Art. 18, § 5º-B, XXI c/c § 5º-M, I), a fonoaudiologia sujeita-se ao Fator R: com folha/pró-labore ≥ 28% vai para o Anexo III (a partir de 6%); abaixo de 28% vai para o Anexo V (a partir de 15,5%).'
       },
       custoConselhoPjMensalRef: 50.00,
       destaque: '-60% CBS/IBS'

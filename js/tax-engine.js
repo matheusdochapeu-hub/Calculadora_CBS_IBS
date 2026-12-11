@@ -643,7 +643,7 @@
       if (sujeitoFatorR && !anexoFixo) {
         proLabore = faturamentoMensal > 0 ? round2(Math.max(salarioMinimo, faturamentoMensal * 0.28)) : 0;
       } else {
-        // Atividades no Anexo III direto (Fisioterapia, Fono, Contabilidade) ou Anexo IV (Advocacia) podem usar 1 SM de pró-labore
+        // Atividades no Anexo III direto (Contabilidade · § 5º-B XIV) ou Anexo IV (Advocacia · § 5º-C VII) podem usar 1 SM de pró-labore
         proLabore = faturamentoMensal > 0 ? salarioMinimo : 0;
       }
     } else if (modoProLabore === 'salario_minimo') {
