@@ -702,17 +702,29 @@
       ? 'Vencimento dia 15 (' + due.br + ') prorrogado para <strong>' + due.effectiveBr + '</strong> (próximo dia útil).'
       : 'Vencimento até o dia 15 do mês seguinte (<strong>' + due.br + '</strong>).';
 
+    var sm2 = TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 2));
+    var sm3 = TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 3));
+    var fatBase = TE.round2(Math.min(inss.tetoInss, Math.max(inss.salarioMinimo, snap.noteTotals.valorServicoLiquido)));
+    var curBase = Number(inss.plano1007.base);
+
     panel.innerHTML =
       '<div class="card highlight-primary">' +
         '<div class="card-head" style="margin-bottom:10px;">' +
           '<h2 class="card-title">🎛️ Salário de Contribuição para o Código 1007 (20%)</h2>' +
           '<span class="badge neutral">Entre ' + fmtMoney(inss.salarioMinimo) + ' e ' + fmtMoney(inss.tetoInss) + '</span>' +
         '</div>' +
+        '<div class="chip-row" style="margin-top:0;margin-bottom:14px;">' +
+          '<button type="button" class="chip' + (Math.abs(curBase - inss.salarioMinimo) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + inss.salarioMinimo + '">1 SM (' + fmtMoney(inss.salarioMinimo) + ')</button>' +
+          '<button type="button" class="chip' + (Math.abs(curBase - sm2) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + sm2 + '">2 SM</button>' +
+          '<button type="button" class="chip' + (Math.abs(curBase - sm3) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + sm3 + '">3 SM</button>' +
+          '<button type="button" class="chip' + (Math.abs(curBase - fatBase) < 0.01 && Math.abs(fatBase - inss.salarioMinimo) >= 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + fatBase + '">Meu Faturamento</button>' +
+          '<button type="button" class="chip' + (Math.abs(curBase - inss.tetoInss) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
+        '</div>' +
         '<div class="field-row stack-sm align-inputs">' +
           '<div class="field">' +
             '<label for="inpInssBase20">Base de Contribuição (R$)</label>' +
             '<div class="money-input"><span class="prefix">R$</span>' +
-              '<input id="inpInssBase20" type="number" step="10" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" inputmode="decimal" value="' + Number(inss.plano1007.base).toFixed(2) + '">' +
+              '<input id="inpInssBase20" type="number" step="10" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" inputmode="decimal" value="' + curBase.toFixed(2) + '">' +
             '</div>' +
           '</div>' +
           '<div class="field">' +
@@ -720,14 +732,7 @@
             '<div class="value-display-box">' + fmtMoney(inss.plano1007.valorMensal) + ' <span>/mês</span></div>' +
           '</div>' +
         '</div>' +
-        '<input id="rngInssBase20" type="range" style="margin-top:10px;" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" step="10" value="' + inss.plano1007.base + '">' +
-        '<div class="chip-row">' +
-          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.salarioMinimo + '">1 SM (' + fmtMoney(inss.salarioMinimo) + ')</button>' +
-          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 2)) + '">2 SM</button>' +
-          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 3)) + '">3 SM</button>' +
-          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, Math.max(inss.salarioMinimo, snap.noteTotals.valorServicoLiquido))) + '">Meu Faturamento</button>' +
-          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
-        '</div>' +
+        '<input id="rngInssBase20" type="range" style="margin-top:12px;" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" step="10" value="' + inss.plano1007.base + '">' +
         '<div class="callout info" style="margin-top:12px;margin-bottom:0;">' +
           '<div class="callout-title">📅 Regra de Pagamento do INSS</div>' +
           '<ul class="callout-list">' +
