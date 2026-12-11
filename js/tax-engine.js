@@ -448,6 +448,55 @@
   }
 
   /**
+   * Soma o valor bruto das notas incluídas na coleção.
+   */
+  function sumIncludedNotes(notes) {
+    if (!Array.isArray(notes)) return 0;
+    return round2(notes.reduce(function (acc, n) {
+      return acc + (n && n.incluida !== false ? Math.max(0, Number(n.valor) || 0) : 0);
+    }, 0));
+  }
+
+  /**
+   * Redistribui proporcionalmente o Faturamento Total entre as notas incluídas
+   * (mantendo a proporção entre pacientes e ajustando sobra de centavos na maior nota).
+   */
+  function redistributeNotesToTotal(notes, targetTotal) {
+    var list = Array.isArray(notes) ? notes.map(function (n) { return Object.assign({}, n); }) : [];
+    var alvo = round2(Math.max(0, Number(targetTotal) || 0));
+    var incl = list.filter(function (n) { return n && n.incluida !== false; });
+
+    if (!incl.length) {
+      if (alvo <= 0) return list;
+      if (list.length) {
+        list.forEach(function (n) { n.incluida = true; });
+        incl = list.slice();
+      } else {
+        list.push({ id: 'n_' + Date.now(), descricao: 'Paciente / Cliente 01', valor: alvo, desconto: 0, incluida: true });
+        return list;
+      }
+    }
+
+    var somaAtual = sumIncludedNotes(incl);
+    if (Math.abs(somaAtual - alvo) < 0.005) return list;
+
+    var acumulado = 0;
+    var idxMaior = 0;
+    incl.forEach(function (n, i) {
+      var peso = somaAtual > 0 ? (Math.max(0, Number(n.valor) || 0) / somaAtual) : (1 / incl.length);
+      n.valor = round2(alvo * peso);
+      acumulado = round2(acumulado + n.valor);
+      if (n.valor > incl[idxMaior].valor) idxMaior = i;
+    });
+
+    var resto = round2(alvo - acumulado);
+    if (resto !== 0) {
+      incl[idxMaior].valor = round2(Math.max(0, incl[idxMaior].valor + resto));
+    }
+    return list;
+  }
+
+  /**
    * Data de vencimento do INSS Contribuinte Individual (dia 15, prorrogado para próximo dia útil se cair em sábado/domingo).
    */
   function getInssDueDate(year, monthIndex) {
@@ -946,6 +995,8 @@
     resolveRates: resolveRates,
     calculateNoteTaxes: calculateNoteTaxes,
     calculateNotesCollection: calculateNotesCollection,
+    sumIncludedNotes: sumIncludedNotes,
+    redistributeNotesToTotal: redistributeNotesToTotal,
     getInssDueDate: getInssDueDate,
     calculateInss: calculateInss,
     calculateIrpfMensal: calculateIrpfMensal,

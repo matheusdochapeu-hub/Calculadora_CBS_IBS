@@ -387,4 +387,42 @@ test('15. ME: Fator R sobre saldo disponível, pró-labore manual (R$ 5.500), me
   assert.strictEqual(meIgualPiso.anexo, 'III');
 });
 
+test('16. Sincronização Faturamento Total <-> Lista de Notas preserva proporção e fecha centavos', () => {
+  const baseNotes = [
+    { id: 'n1', descricao: 'P1', valor: 1200.00, desconto: 0, incluida: true },
+    { id: 'n2', descricao: 'P2', valor: 1800.00, desconto: 0, incluida: true },
+    { id: 'n3', descricao: 'P3', valor: 3000.00, desconto: 0, incluida: true }
+  ];
+  assert.strictEqual(TE.sumIncludedNotes(baseNotes), 6000.00);
+
+  // Dobrou o faturamento para R$ 12.000 -> notas dobram na proporção exata (20%, 30%, 50%)
+  const dobrado = TE.redistributeNotesToTotal(baseNotes, 12000.00);
+  assert.strictEqual(dobrado[0].valor, 2400.00);
+  assert.strictEqual(dobrado[1].valor, 3600.00);
+  assert.strictEqual(dobrado[2].valor, 6000.00);
+  assert.strictEqual(TE.sumIncludedNotes(dobrado), 12000.00);
+
+  // Valor não divisível com sobra de centavos -> soma fecha exata na maior nota
+  const iguais = [
+    { id: 'a', valor: 2000.00, incluida: true },
+    { id: 'b', valor: 2000.00, incluida: true },
+    { id: 'c', valor: 2000.00, incluida: true }
+  ];
+  const div = TE.redistributeNotesToTotal(iguais, 10000.00);
+  assert.strictEqual(TE.sumIncludedNotes(div), 10000.00);
+
+  // Nota marcada como fora do cálculo não altera valor, e nova nota somada atualiza total
+  const comFora = [
+    { id: 'n1', valor: 1200.00, incluida: false },
+    { id: 'n2', valor: 1800.00, incluida: true },
+    { id: 'n3', valor: 3000.00, incluida: true }
+  ];
+  const ajustado = TE.redistributeNotesToTotal(comFora, 9600.00);
+  assert.strictEqual(ajustado[0].valor, 1200.00);
+  assert.strictEqual(ajustado[0].incluida, false);
+  assert.strictEqual(ajustado[1].valor, 3600.00);
+  assert.strictEqual(ajustado[2].valor, 6000.00);
+  assert.strictEqual(TE.sumIncludedNotes(ajustado), 9600.00);
+});
+
 console.log(`\nResumo: ${passed} teste(s) aprovado(s).\n`);

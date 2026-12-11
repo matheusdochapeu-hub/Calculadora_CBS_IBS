@@ -18,6 +18,7 @@
   var deferredInstallPrompt = null;
   var toastTimer = null;
   var wageLoading = false;
+  var pendingInitialSync = null;
 
   function defaultState() {
     return {
@@ -191,6 +192,11 @@
     if (!Array.isArray(base.notes) || base.notes.length === 0) {
       base.notes = defaultState().notes;
     }
+    // Mantém Faturamento Total e Lista de Notas sempre coerentes ao abrir o app
+    var somaIni = base.notes.reduce(function (a, n) { return a + (n.incluida !== false ? (Number(n.valor) || 0) : 0); }, 0);
+    if (Math.abs(somaIni - base.faturamentoMensal) >= 0.005) {
+      pendingInitialSync = base.inputMode === 'notas' ? 'from-notes' : 'from-fat';
+    }
     return base;
   }
 
@@ -246,6 +252,21 @@
     toastTimer = setTimeout(function () {
       el.classList.remove('show');
     }, 3200);
+  }
+
+  /* ---------- Sincronização Faturamento Total ⇄ Lista de Notas ---------- */
+  function somaNotasIncluidas(notes) {
+    return TE.sumIncludedNotes(notes);
+  }
+
+  // Notas → Faturamento: o faturamento passa a ser a soma das notas incluídas
+  function syncFaturamentoFromNotes() {
+    state.faturamentoMensal = somaNotasIncluidas(state.notes);
+  }
+
+  // Faturamento → Notas: redistribui proporcionalmente entre as notas incluídas
+  function syncNotesFromFaturamento() {
+    state.notes = TE.redistributeNotesToTotal(state.notes, state.faturamentoMensal);
   }
 
   /* ---------- Snapshot Computado ---------- */
@@ -530,7 +551,10 @@
               '<input type="checkbox" data-action="toggle-note" data-id="' + esc(row.id) + '" ' + (row.incluida ? 'checked' : '') + ' title="Incluir ou retirar esta nota do total">' +
               '<div>' +
                 '<div class="note-title">' + esc(row.descricao) + (row.incluida ? '' : ' <span class="badge amber">Fora do cálculo</span>') + '</div>' +
-                '<div style="font-size:11px;color:var(--ink-soft);">Bruto: <strong>' + fmtMoney(row.calc.valorBruto) + '</strong></div>' +
+                '<label class="note-val-edit" title="Editar valor bruto desta nota (atualiza o Faturamento Total)">' +
+                  '<span>Bruto:</span>' +
+                  '<span class="note-money-inline"><span>R$</span><input type="number" step="0.01" min="0" inputmode="decimal" data-action="edit-note-val" data-id="' + esc(row.id) + '" value="' + Number(row.valor).toFixed(2) + '"></span>' +
+                '</label>' +
               '</div>' +
             '</div>' +
             '<button type="button" class="btn small danger-ghost" data-action="delete-note" data-id="' + esc(row.id) + '" title="Remover nota">🗑️</button>' +
@@ -562,8 +586,8 @@
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;font-size:12px;color:var(--ink-soft);">' +
-          '<span><strong>' + nt.quantidadeSelecionada + '</strong> de ' + nt.quantidadeTotal + ' nota(s) incluída(s)</span>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px;font-size:12px;color:var(--ink-soft);">' +
+          '<span><strong>' + nt.quantidadeSelecionada + '</strong> de ' + nt.quantidadeTotal + ' nota(s) · Total: <strong style="color:var(--ink);">' + fmtMoney(nt.valorBruto) + '</strong></span>' +
           '<div style="display:flex;gap:6px;">' +
             '<button type="button" class="btn small" data-action="notes-all" data-val="1">Todas</button>' +
             '<button type="button" class="btn small" data-action="notes-all" data-val="0">Nenhuma</button>' +
@@ -1925,8 +1949,9 @@
           desconto: 0,
           incluida: true
         });
+        syncFaturamentoFromNotes();
         renderAll();
-        showToast('Nota adicionada ao cálculo!', 'ok');
+        showToast('Nota adicionada! Faturamento total: ' + fmtMoney(state.faturamentoMensal), 'ok');
         return;
       }
 
@@ -1980,6 +2005,7 @@
         renderAll();
       } else if (action === 'quick-fat') {
         state.faturamentoMensal = parseFloat(target.getAttribute('data-val')) || 0;
+        syncNotesFromFaturamento();
         renderAll();
       } else if (action === 'select-muni') {
         var code = target.getAttribute('data-ibge');
@@ -2000,10 +2026,12 @@
       } else if (action === 'delete-note') {
         var idDel = target.getAttribute('data-id');
         state.notes = state.notes.filter(function (n) { return n.id !== idDel; });
+        syncFaturamentoFromNotes();
         renderAll();
       } else if (action === 'notes-all') {
         var inc = target.getAttribute('data-val') === '1';
         state.notes.forEach(function (n) { n.incluida = inc; });
+        syncFaturamentoFromNotes();
         renderAll();
       } else if (action === 'select-inss') {
         state.inssCodigo = target.getAttribute('data-code');
@@ -2074,6 +2102,12 @@
         saveCurrentSimulation();
         return;
       }
+      if (e.key === 'Enter' && e.target && (e.target.id === 'inpNewNoteVal' || e.target.id === 'inpNewNoteDesc')) {
+        e.preventDefault();
+        var btnAdd = document.getElementById('btnAddNote');
+        if (btnAdd) btnAdd.click();
+        return;
+      }
       if (e.key !== 'Enter' && e.key !== ' ') return;
       if (e.target && e.target.id === 'bottomSummary') {
         e.preventDefault();
@@ -2096,6 +2130,17 @@
         state.notes.forEach(function (n) {
           if (n.id === id) n.incluida = !!t.checked;
         });
+        syncFaturamentoFromNotes();
+        renderAll();
+        return;
+      }
+      if (t.getAttribute('data-action') === 'edit-note-val') {
+        var noteId = t.getAttribute('data-id');
+        var novoValor = TE.round2(Math.max(0, Math.min(1e8, parseFloat(t.value) || 0)));
+        state.notes.forEach(function (n) {
+          if (n.id === noteId) n.valor = novoValor;
+        });
+        syncFaturamentoFromNotes();
         renderAll();
         return;
       }
@@ -2118,6 +2163,7 @@
         renderAll();
       } else if (t.id === 'inpFaturamento') {
         state.faturamentoMensal = Math.max(0, parseFloat(t.value) || 0);
+        syncNotesFromFaturamento();
         renderAll();
       } else if (t.id === 'inpDesconto') {
         state.descontoIncondicional = Math.max(0, parseFloat(t.value) || 0);
@@ -2265,6 +2311,9 @@
 
   /* ---------- Boot ---------- */
   document.addEventListener('DOMContentLoaded', function () {
+    if (pendingInitialSync === 'from-notes') syncFaturamentoFromNotes();
+    else if (pendingInitialSync === 'from-fat') syncNotesFromFaturamento();
+    pendingInitialSync = null;
     bindEvents();
     renderAll();
     initPwa();

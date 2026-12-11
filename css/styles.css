@@ -1742,6 +1742,50 @@ input:focus, select:focus {
   word-break: break-word;
 }
 
+.note-val-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.note-money-inline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 124px;
+}
+
+.note-money-inline > span {
+  position: absolute;
+  left: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.note-money-inline input[type="number"] {
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 4px 8px 4px 28px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+@media (max-width: 639px) {
+  .note-money-inline {
+    width: 132px;
+  }
+  .note-money-inline input[type="number"] {
+    font-size: 16px;
+  }
+}
+
 .note-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
