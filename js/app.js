@@ -9,6 +9,7 @@
 
   var STORAGE_STATE_KEY = 'calc_cbs_ibs_state_v1';
   var STORAGE_SAVED_KEY = 'calc_cbs_ibs_saved_v1';
+  var TAB_ORDER = ['calc', 'inss', 'consolidado', 'comparativo', 'regras'];
 
   var TE = window.TaxEngine;
   var PROFS = window.CalcProfessions;
@@ -319,7 +320,29 @@
       '<button type="button" class="ctx-pill" data-action="jump-edit" data-tab="calc" data-target="selAno" title="Editar ano e alíquotas"><span>📅</span><span><strong>' + r.ano + '</strong> · CBS <strong class="mono">' + fmtPct(r.cbsAliqEfetiva) + '</strong> + IBS <strong class="mono">' + fmtPct(r.ibsAliqEfetiva) + '</strong> · INSS Cód. <strong class="mono">' + snap.inssCalc.codigoSelecionado + '</strong></span></button>';
   }
 
-  function renderTabButtons() {
+  function positionTabIndicator() {
+    var bar = document.querySelector('.tabs-bar');
+    if (!bar) return;
+    var indicator = bar.querySelector('.tab-indicator');
+    if (!indicator) {
+      indicator = document.createElement('div');
+      indicator.className = 'tab-indicator';
+      indicator.setAttribute('aria-hidden', 'true');
+      bar.insertBefore(indicator, bar.firstChild);
+      bar.classList.add('has-indicator');
+    }
+    var activeBtn = bar.querySelector('.tab-btn.active');
+    if (!activeBtn) return;
+    indicator.style.width = activeBtn.offsetWidth + 'px';
+    indicator.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+    if (!indicator.classList.contains('ready')) {
+      requestAnimationFrame(function () {
+        indicator.classList.add('ready');
+      });
+    }
+  }
+
+  function renderTabButtons(direction) {
     var btns = document.querySelectorAll('.tab-btn');
     btns.forEach(function (b) {
       var active = b.getAttribute('data-tab') === state.activeTab;
@@ -328,8 +351,33 @@
     });
     var panels = document.querySelectorAll('.tab-panel');
     panels.forEach(function (p) {
-      p.classList.toggle('active', p.id === 'panel-' + state.activeTab);
+      var isTarget = p.id === 'panel-' + state.activeTab;
+      p.classList.remove('enter-from-right', 'enter-from-left', 'swiping', 'swipe-snap-back');
+      p.style.transform = '';
+      p.style.opacity = '';
+      p.classList.toggle('active', isTarget);
+      if (isTarget && direction) {
+        void p.offsetWidth;
+        p.classList.add(direction === 'right' ? 'enter-from-right' : 'enter-from-left');
+      }
     });
+    positionTabIndicator();
+  }
+
+  function switchTab(newTab, opts) {
+    if (!newTab || TAB_ORDER.indexOf(newTab) === -1) return;
+    var o = opts || {};
+    var prevTab = state.activeTab;
+    if (newTab === prevTab) return;
+    var prevIdx = TAB_ORDER.indexOf(prevTab);
+    var nextIdx = TAB_ORDER.indexOf(newTab);
+    var dir = nextIdx > prevIdx ? 'right' : 'left';
+    state.activeTab = newTab;
+    renderTabButtons(dir);
+    persistState();
+    if (o.scrollTop !== false) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+    }
   }
 
   function renderBottomBar(snap) {
@@ -1621,15 +1669,93 @@
 
   /* ---------- Event Delegation ---------- */
   function bindEvents() {
-    // Tabs
+    // Tabs (com efeito carrossel direcional)
     document.querySelectorAll('.tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        state.activeTab = btn.getAttribute('data-tab');
-        renderTabButtons();
-        persistState();
-        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        switchTab(btn.getAttribute('data-tab'), { scrollTop: true });
       });
     });
+
+    window.addEventListener('resize', positionTabIndicator);
+
+    // Gesto de carrossel (swipe horizontal no celular/tablet)
+    var mainEl = document.querySelector('main.container');
+    if (mainEl) {
+      var swipe = null;
+      mainEl.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        if (document.body.classList.contains('modal-open')) return;
+        var t = e.target;
+        if (t && t.closest && t.closest('input, select, textarea, .muni-dropdown')) return;
+        var tblWrap = t && t.closest ? t.closest('.table-wrap') : null;
+        if (tblWrap && tblWrap.scrollWidth > tblWrap.clientWidth + 4) return;
+        swipe = {
+          startX: e.touches[0].clientX,
+          startY: e.touches[0].clientY,
+          startTime: Date.now(),
+          dx: 0,
+          locked: false,
+          cancelled: false
+        };
+      }, { passive: true });
+
+      mainEl.addEventListener('touchmove', function (e) {
+        if (!swipe || swipe.cancelled || !e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - swipe.startX;
+        var dy = e.touches[0].clientY - swipe.startY;
+        if (!swipe.locked) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+            swipe.cancelled = true;
+            return;
+          }
+          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            swipe.locked = true;
+          } else {
+            return;
+          }
+        }
+        swipe.dx = dx;
+        var activePanel = document.getElementById('panel-' + state.activeTab);
+        if (!activePanel) return;
+        var curIdx = TAB_ORDER.indexOf(state.activeTab);
+        var atEdge = (curIdx === 0 && dx > 0) || (curIdx === TAB_ORDER.length - 1 && dx < 0);
+        var offset = atEdge ? (dx * 0.25) : Math.max(-130, Math.min(130, dx * 0.65));
+        activePanel.classList.add('swiping');
+        activePanel.classList.remove('swipe-snap-back');
+        activePanel.style.transform = 'translateX(' + offset.toFixed(1) + 'px)';
+        activePanel.style.opacity = String(Math.max(0.72, 1 - Math.abs(offset) / 360));
+      }, { passive: true });
+
+      function finishSwipe() {
+        if (!swipe) return;
+        var s = swipe;
+        swipe = null;
+        var activePanel = document.getElementById('panel-' + state.activeTab);
+        if (!s.locked || !activePanel) return;
+
+        var elapsed = Date.now() - s.startTime;
+        var curIdx = TAB_ORDER.indexOf(state.activeTab);
+        var shouldSwitch = Math.abs(s.dx) >= 52 || (Math.abs(s.dx) >= 28 && elapsed < 260);
+        var nextIdx = s.dx < 0 ? curIdx + 1 : curIdx - 1;
+
+        if (shouldSwitch && nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+          switchTab(TAB_ORDER[nextIdx], { scrollTop: true });
+        } else {
+          activePanel.classList.remove('swiping');
+          activePanel.classList.add('swipe-snap-back');
+          activePanel.style.transform = 'translateX(0)';
+          activePanel.style.opacity = '1';
+          setTimeout(function () {
+            activePanel.classList.remove('swipe-snap-back');
+            activePanel.style.transform = '';
+            activePanel.style.opacity = '';
+          }, 230);
+        }
+      }
+
+      mainEl.addEventListener('touchend', finishSwipe, { passive: true });
+      mainEl.addEventListener('touchcancel', finishSwipe, { passive: true });
+    }
 
     // Header & Bottom buttons
     document.getElementById('btnOpenSaved').addEventListener('click', function () { openSavedModal(false); });
@@ -1643,10 +1769,7 @@
     var bottomSum = document.getElementById('bottomSummary');
     if (bottomSum) {
       bottomSum.addEventListener('click', function () {
-        state.activeTab = 'consolidado';
-        renderTabButtons();
-        persistState();
-        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        switchTab('consolidado', { scrollTop: true });
       });
     }
 
@@ -1785,17 +1908,12 @@
         state.showAnualConsolidado = !state.showAnualConsolidado;
         renderAll();
       } else if (action === 'go-tab') {
-        state.activeTab = target.getAttribute('data-tab');
-        renderTabButtons();
-        persistState();
-        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        switchTab(target.getAttribute('data-tab'), { scrollTop: true });
       } else if (action === 'jump-edit') {
         var destTab = target.getAttribute('data-tab');
         var destId = target.getAttribute('data-target');
         if (destTab && destTab !== state.activeTab) {
-          state.activeTab = destTab;
-          renderTabButtons();
-          persistState();
+          switchTab(destTab, { scrollTop: false });
         }
         setTimeout(function () {
           var el = destId === 'meCustosCard'

@@ -341,6 +341,7 @@ h1, h2, h3 {
 }
 
 .tabs-bar {
+  position: relative;
   max-width: 1040px;
   margin: 0 auto;
   display: grid;
@@ -353,7 +354,27 @@ h1, h2, h3 {
   box-shadow: var(--shadow-soft);
 }
 
+.tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  box-shadow: var(--shadow-primary);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+}
+
+.tab-indicator.ready {
+  opacity: 1;
+}
+
 .tab-btn {
+  position: relative;
+  z-index: 1;
   border: none;
   background: transparent;
   border-radius: var(--radius-sm);
@@ -368,7 +389,7 @@ h1, h2, h3 {
   justify-content: center;
   gap: 7px;
   line-height: 1.2;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, color 0.2s ease, transform 0.1s ease;
   user-select: none;
 }
 
@@ -385,6 +406,16 @@ h1, h2, h3 {
   background: var(--primary);
   color: #FFFFFF;
   box-shadow: var(--shadow-primary);
+}
+
+.tabs-bar.has-indicator .tab-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tabs-bar.has-indicator .tab-btn.active:hover {
+  background: transparent;
+  color: #FFFFFF;
 }
 
 .tab-btn .tab-ic {
@@ -430,11 +461,13 @@ h1, h2, h3 {
   }
 }
 
-/* ---------- Main Container & Responsive Grid ---------- */
+/* ---------- Main Container & Carousel Transitions ---------- */
 .container {
   max-width: 1040px;
   margin: 0 auto;
   padding: 10px 18px 32px;
+  overflow-x: clip;
+  touch-action: pan-y;
 }
 
 @media (max-width: 639px) {
@@ -445,16 +478,48 @@ h1, h2, h3 {
 
 .tab-panel {
   display: none;
-  animation: fadeSlide 0.18s ease;
+  will-change: transform, opacity;
 }
 
 .tab-panel.active {
   display: block;
 }
 
-@keyframes fadeSlide {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+.tab-panel.enter-from-right {
+  animation: carouselFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-panel.enter-from-left {
+  animation: carouselFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-panel.swiping {
+  transition: none !important;
+  animation: none !important;
+}
+
+.tab-panel.swipe-snap-back {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+@keyframes carouselFromRight {
+  from { opacity: 0.35; transform: translateX(46px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes carouselFromLeft {
+  from { opacity: 0.35; transform: translateX(-46px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel.enter-from-right,
+  .tab-panel.enter-from-left {
+    animation: none;
+  }
+  .tab-indicator {
+    transition: none;
+  }
 }
 
 .grid-2 {
