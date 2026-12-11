@@ -1630,38 +1630,55 @@ input:focus, select:focus {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-}
-
-@media (min-width: 600px) {
-  .note-stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
 }
 
 .mini-stat {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 9px;
-  padding: 8px 9px;
+  padding: 8px 10px;
+  min-width: 0;
 }
 
 .mini-stat .ml {
-  font-size: 10.5px;
-  color: var(--ink-muted);
-  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mini-stat .mv {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink);
   margin-top: 3px;
+  white-space: nowrap;
 }
 
+@media (max-width: 420px) {
+  .note-stats {
+    gap: 6px;
+  }
+  .mini-stat {
+    padding: 7px 7px;
+  }
+  .mini-stat .mv {
+    font-size: 11.5px;
+  }
+}
+
+.mini-stat.tax .ml,
 .mini-stat.tax .mv { color: var(--danger); }
 .mini-stat.net { background: var(--success-soft2); border-color: var(--success-line); }
+.mini-stat.net .ml,
 .mini-stat.net .mv { color: var(--success-ink); }
 
 /* ---------- Stacked Bar ---------- */

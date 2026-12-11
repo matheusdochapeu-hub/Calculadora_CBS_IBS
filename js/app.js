@@ -487,12 +487,12 @@
             '<button type="button" class="btn small danger-ghost" data-action="delete-note" data-id="' + esc(row.id) + '" title="Remover nota">🗑️</button>' +
           '</div>' +
           '<div class="note-stats">' +
-            '<div class="mini-stat"><div class="ml">ISS</div><div class="mv">' + fmtMoney(row.calc.issValor) + '</div></div>' +
-            '<div class="mini-stat"><div class="ml">Base pós-ISS</div><div class="mv">' + fmtMoney(row.calc.baseCalculo) + '</div></div>' +
+            '<div class="mini-stat"><div class="ml">ISS (' + (state.issModo === 'fixo' ? 'Fixo' : fmtPct(r.issEfetivoPct)) + ')</div><div class="mv">' + fmtMoney(row.calc.issValor) + '</div></div>' +
             '<div class="mini-stat"><div class="ml">CBS (' + fmtPct(r.cbsAliqEfetiva) + ')</div><div class="mv">' + fmtMoney(row.calc.cbsValor) + '</div></div>' +
             '<div class="mini-stat"><div class="ml">IBS (' + fmtPct(r.ibsAliqEfetiva) + ')</div><div class="mv">' + fmtMoney(row.calc.ibsValor) + '</div></div>' +
-            '<div class="mini-stat tax"><div class="ml">Imp. Nota</div><div class="mv">' + fmtMoney(row.calc.totalImpostosNota) + '</div></div>' +
-            '<div class="mini-stat net"><div class="ml">Líquido</div><div class="mv">' + fmtMoney(row.calc.liquidoNota) + '</div></div>' +
+            '<div class="mini-stat"><div class="ml">Base pós-ISS</div><div class="mv">' + fmtMoney(row.calc.baseCalculo) + '</div></div>' +
+            '<div class="mini-stat tax"><div class="ml">Impostos Nota</div><div class="mv">' + fmtMoney(row.calc.totalImpostosNota) + '</div></div>' +
+            '<div class="mini-stat net"><div class="ml">Líquido Nota</div><div class="mv">' + fmtMoney(row.calc.liquidoNota) + '</div></div>' +
           '</div>' +
         '</div>';
       }).join('');
