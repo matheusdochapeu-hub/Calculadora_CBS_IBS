@@ -398,7 +398,7 @@
       revenueSectionHtml =
         '<div class="field-row stack-sm align-inputs">' +
           '<div class="field">' +
-            '<label for="inpFaturamento">Faturamento ou Valor da Nota (R$)</label>' +
+            '<label for="inpFaturamento">Faturamento Total Mensal (Simulação · R$)</label>' +
             '<div class="money-input"><span class="prefix">R$</span>' +
               '<input id="inpFaturamento" type="number" step="0.01" min="0" inputmode="decimal" value="' + Number(state.faturamentoMensal).toFixed(2) + '">' +
             '</div>' +
@@ -415,6 +415,14 @@
           [2500, 4500, 6000, 8500, 12000, 15000].map(function (v) {
             return '<button type="button" class="chip' + (Number(state.faturamentoMensal) === v ? ' active' : '') + '" data-action="quick-fat" data-val="' + v + '">' + fmtMoney(v) + '</button>';
           }).join('') +
+        '</div>' +
+        '<div class="callout info" style="margin-top:14px;margin-bottom:0;">' +
+          '<div class="callout-title">⚖️ Nota fiscal obrigatória cliente a cliente (não existe nota única do mês)</div>' +
+          '<ul class="callout-list">' +
+            '<li>A legislação <strong>não permite</strong> emitir uma única nota englobando o faturamento total do mês: é obrigatório emitir documento fiscal para <strong>cada cliente/operação</strong>, com o imposto calculado <strong>nota a nota</strong>.</li>' +
+            '<li>Mantemos este campo de <strong>Faturamento Total</strong> apenas para facilitar sua visualização rápida; para simular nota por nota, use <button type="button" class="hint-link" style="background:none;border:none;padding:0;cursor:pointer;font:inherit;" data-action="set-input-mode" data-val="notas">Lista de Notas</button>.</li>' +
+            '<li>Consulte na lei: <a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm" target="_blank" rel="noopener noreferrer">LC nº 214/2025 · Art. 60 ↗</a> (NFS-e por operação de CBS/IBS) e <a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/l8846.htm" target="_blank" rel="noopener noreferrer">Lei nº 8.846/1994 · Arts. 1º e 2º ↗</a> (emissão no momento de cada serviço).</li>' +
+          '</ul>' +
         '</div>';
     } else {
       var notesListHtml = snap.notesRows.map(function (row) {
@@ -546,7 +554,7 @@
               '<h2 class="card-title">2. Faturamento ou Notas</h2>' +
             '</div>' +
             '<div class="seg-group">' +
-              '<button type="button" class="seg-btn' + (state.inputMode === 'faturamento' ? ' active' : '') + '" data-action="set-input-mode" data-val="faturamento">💵 Faturamento / Nota</button>' +
+              '<button type="button" class="seg-btn' + (state.inputMode === 'faturamento' ? ' active' : '') + '" data-action="set-input-mode" data-val="faturamento">💵 Faturamento Total</button>' +
               '<button type="button" class="seg-btn' + (state.inputMode === 'notas' ? ' active' : '') + '" data-action="set-input-mode" data-val="notas">🧾 Lista de Notas</button>' +
             '</div>' +
             revenueSectionHtml +
