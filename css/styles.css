@@ -676,13 +676,39 @@ h1, h2, h3 {
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 14px;
+  align-items: start;
+}
+
+.field-row > .field {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.field-row > .field > label {
+  min-height: 20px;
+}
+
+.field-row.align-inputs > .field > label {
+  min-height: 2.5em;
+  display: flex;
+  align-items: flex-end;
+}
+
+.field-row + .callout,
+.field-row + .field,
+.field-row + .chip-row {
+  margin-top: 14px;
 }
 
 @media (max-width: 560px) {
   .field-row.stack-sm {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 14px;
+  }
+  .field-row.stack-sm.align-inputs > .field > label {
+    min-height: 0;
   }
 }
 

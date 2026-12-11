@@ -397,7 +397,7 @@
     var revenueSectionHtml = '';
     if (state.inputMode === 'faturamento') {
       revenueSectionHtml =
-        '<div class="field-row stack-sm">' +
+        '<div class="field-row stack-sm align-inputs">' +
           '<div class="field">' +
             '<label for="inpFaturamento">Faturamento ou Valor da Nota (R$)</label>' +
             '<div class="money-input"><span class="prefix">R$</span>' +
@@ -855,98 +855,94 @@
         '</div>' +
       '</div>' +
 
-      '<div class="grid-2">' +
-        '<div class="card">' +
-          '<div class="card-head">' +
-            '<h2 class="card-title">📊 Resumo Consolidado · CNPJ Técnico (PF)</h2>' +
-            '<span class="badge neutral">Mensal &amp; Anual</span>' +
-          '</div>' +
-          '<div class="table-wrap"><table class="tax-table">' +
-            '<thead><tr><th>Item</th><th class="num">Mensal</th><th class="num">Anual (×12)</th></tr></thead>' +
-            '<tbody>' +
-              '<tr><td><strong>Faturamento Bruto (Líquido de Glosas)</strong></td><td class="num"><strong>' + fmtMoney(fat) + '</strong></td><td class="num"><strong>' + fmtMoney(fat * 12) + '</strong></td></tr>' +
-              '<tr><td>(&minus;) ISS Municipal (' + (state.issModo === 'fixo' ? 'Fixo' : fmtPct(r.issEfetivoPct)) + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss * 12) + '</td></tr>' +
-              '<tr><td>Base de Cálculo CBS/IBS (pós-ISS)</td><td class="num">' + fmtMoney(nt.baseCalculo) + '</td><td class="num">' + fmtMoney(nt.baseCalculo * 12) + '</td></tr>' +
-              '<tr><td>(&minus;) CBS (' + fmtPct(r.cbsAliqEfetiva) + ' s/ base pós-ISS)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs * 12) + '</td></tr>' +
-              '<tr><td>(&minus;) IBS (' + fmtPct(r.ibsAliqEfetiva) + ' = UF + Mun)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs * 12) + '</td></tr>' +
-              '<tr><td>(&minus;) INSS Contribuinte Individual (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss * 12) + '</td></tr>' +
-              '<tr><td>(&minus;) IRPF / Carnê-Leão ' + (state.incluirIrpf ? '(Lei 15.270/2025)' : '(desativado)') + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf * 12) + '</td></tr>' +
-              (pf.custosExtras > 0 ? '<tr><td>(&minus;) Outros custos operacionais PF</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras * 12) + '</td></tr>' : '') +
-              '<tr class="total-row"><td>Total Geral de Tributos &amp; Custos</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td><td class="num">' + fmtMoney(pf.custoTotalAnual) + '</td></tr>' +
-              '<tr class="net-row"><td>Resultado Líquido Final</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td><td class="num">' + fmtMoney(pf.liquidoAnual) + '</td></tr>' +
-            '</tbody>' +
-          '</table></div>' +
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">📊 Resumo Consolidado · CNPJ Técnico (PF)</h2>' +
+          '<span class="badge neutral">Mensal &amp; Anual</span>' +
+        '</div>' +
+        '<div class="table-wrap"><table class="tax-table">' +
+          '<thead><tr><th>Item</th><th class="num">Mensal</th><th class="num">Anual (×12)</th></tr></thead>' +
+          '<tbody>' +
+            '<tr><td><strong>Faturamento Bruto (Líquido de Glosas)</strong></td><td class="num"><strong>' + fmtMoney(fat) + '</strong></td><td class="num"><strong>' + fmtMoney(fat * 12) + '</strong></td></tr>' +
+            '<tr><td>(&minus;) ISS Municipal (' + (state.issModo === 'fixo' ? 'Fixo' : fmtPct(r.issEfetivoPct)) + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss * 12) + '</td></tr>' +
+            '<tr><td>Base de Cálculo CBS/IBS (pós-ISS)</td><td class="num">' + fmtMoney(nt.baseCalculo) + '</td><td class="num">' + fmtMoney(nt.baseCalculo * 12) + '</td></tr>' +
+            '<tr><td>(&minus;) CBS (' + fmtPct(r.cbsAliqEfetiva) + ' s/ base pós-ISS)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs * 12) + '</td></tr>' +
+            '<tr><td>(&minus;) IBS (' + fmtPct(r.ibsAliqEfetiva) + ' = UF + Mun)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs * 12) + '</td></tr>' +
+            '<tr><td>(&minus;) INSS Contribuinte Individual (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss * 12) + '</td></tr>' +
+            '<tr><td>(&minus;) IRPF / Carnê-Leão ' + (state.incluirIrpf ? '(Lei 15.270/2025)' : '(desativado)') + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf * 12) + '</td></tr>' +
+            (pf.custosExtras > 0 ? '<tr><td>(&minus;) Outros custos operacionais PF</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras * 12) + '</td></tr>' : '') +
+            '<tr class="total-row"><td>Total Geral de Tributos &amp; Custos</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td><td class="num">' + fmtMoney(pf.custoTotalAnual) + '</td></tr>' +
+            '<tr class="net-row"><td>Resultado Líquido Final</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td><td class="num">' + fmtMoney(pf.liquidoAnual) + '</td></tr>' +
+          '</tbody>' +
+        '</table></div>' +
 
-          '<div style="margin-top:16px;">' +
-            '<div style="font-size:12.5px;font-weight:700;color:var(--ink);">Composição do seu faturamento:</div>' +
-            '<div class="stack-bar">' +
-              '<div class="stack-seg" style="width:' + segLiq.toFixed(1) + '%;background:#5E7B47;" title="Líquido"></div>' +
-              '<div class="stack-seg" style="width:' + segIss.toFixed(1) + '%;background:#C98A2B;" title="ISS"></div>' +
-              '<div class="stack-seg" style="width:' + segCbsIbs.toFixed(1) + '%;background:#B5542E;" title="CBS+IBS"></div>' +
-              '<div class="stack-seg" style="width:' + segInss.toFixed(1) + '%;background:#7C7A3A;" title="INSS"></div>' +
-              '<div class="stack-seg" style="width:' + segIrpf.toFixed(1) + '%;background:#8F3F20;" title="IRPF"></div>' +
-            '</div>' +
-            '<div class="legend-row">' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#5E7B47;"></span>Líquido (' + fmtPct(segLiq, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#C98A2B;"></span>ISS (' + fmtPct(segIss, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#B5542E;"></span>CBS+IBS (' + fmtPct(segCbsIbs, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#7C7A3A;"></span>INSS (' + fmtPct(segInss, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#8F3F20;"></span>IRPF (' + fmtPct(segIrpf, 1) + ')</span>' +
-            '</div>' +
+        '<div style="margin-top:16px;">' +
+          '<div style="font-size:12.5px;font-weight:700;color:var(--ink);">Composição do seu faturamento:</div>' +
+          '<div class="stack-bar">' +
+            '<div class="stack-seg" style="width:' + segLiq.toFixed(1) + '%;background:#5E7B47;" title="Líquido"></div>' +
+            '<div class="stack-seg" style="width:' + segIss.toFixed(1) + '%;background:#C98A2B;" title="ISS"></div>' +
+            '<div class="stack-seg" style="width:' + segCbsIbs.toFixed(1) + '%;background:#B5542E;" title="CBS+IBS"></div>' +
+            '<div class="stack-seg" style="width:' + segInss.toFixed(1) + '%;background:#7C7A3A;" title="INSS"></div>' +
+            '<div class="stack-seg" style="width:' + segIrpf.toFixed(1) + '%;background:#8F3F20;" title="IRPF"></div>' +
+          '</div>' +
+          '<div class="legend-row">' +
+            '<span class="legend-item"><span class="legend-dot" style="background:#5E7B47;"></span>Líquido (' + fmtPct(segLiq, 1) + ')</span>' +
+            '<span class="legend-item"><span class="legend-dot" style="background:#C98A2B;"></span>ISS (' + fmtPct(segIss, 1) + ')</span>' +
+            '<span class="legend-item"><span class="legend-dot" style="background:#B5542E;"></span>CBS+IBS (' + fmtPct(segCbsIbs, 1) + ')</span>' +
+            '<span class="legend-item"><span class="legend-dot" style="background:#7C7A3A;"></span>INSS (' + fmtPct(segInss, 1) + ')</span>' +
+            '<span class="legend-item"><span class="legend-dot" style="background:#8F3F20;"></span>IRPF (' + fmtPct(segIrpf, 1) + ')</span>' +
           '</div>' +
         '</div>' +
+      '</div>' +
 
-        '<div>' +
-          '<div class="card">' +
-            '<div class="card-head">' +
-              '<h2 class="card-title">🧾 Ajuste de IRPF / Carnê-Leão (PF)</h2>' +
-              '<span class="badge green">Lei 15.270/2025</span>' +
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">🧾 Ajuste de IRPF / Carnê-Leão (PF)</h2>' +
+          '<span class="badge green">Lei 15.270/2025</span>' +
+        '</div>' +
+        '<p class="card-sub">No CNPJ Técnico o profissional continua Pessoa Física no Imposto de Renda. A partir de 2026, há isenção até <strong>R$ 5.000/mês</strong> e redução gradual até <strong>R$ 7.350/mês</strong>.</p>' +
+        '<label class="toggle-row">' +
+          '<span><strong>Incluir IRPF (Carnê-Leão) no Consolidado e no Comparativo</strong></span>' +
+          '<input id="chkIncluirIrpf" type="checkbox" ' + (state.incluirIrpf ? 'checked' : '') + '>' +
+        '</label>' +
+        '<div class="field-row stack-sm align-inputs">' +
+          '<div class="field">' +
+            '<label for="inpLivroCaixa">Despesas Dedutíveis (Livro-Caixa / mês)</label>' +
+            '<div class="money-input"><span class="prefix">R$</span>' +
+              '<input id="inpLivroCaixa" type="number" step="10" min="0" inputmode="decimal" value="' + Number(state.livroCaixaMensal).toFixed(2) + '">' +
             '</div>' +
-            '<p class="card-sub">No CNPJ Técnico o profissional continua Pessoa Física no Imposto de Renda. A partir de 2026, há isenção até <strong>R$ 5.000/mês</strong> e redução gradual até <strong>R$ 7.350/mês</strong>.</p>' +
-            '<label class="toggle-row">' +
-              '<span><strong>Incluir IRPF (Carnê-Leão) no Consolidado e no Comparativo</strong></span>' +
-              '<input id="chkIncluirIrpf" type="checkbox" ' + (state.incluirIrpf ? 'checked' : '') + '>' +
-            '</label>' +
-            '<div class="field-row stack-sm">' +
-              '<div class="field">' +
-                '<label for="inpLivroCaixa">Despesas Dedutíveis (Livro-Caixa / mês)</label>' +
-                '<div class="money-input"><span class="prefix">R$</span>' +
-                  '<input id="inpLivroCaixa" type="number" step="10" min="0" inputmode="decimal" value="' + Number(state.livroCaixaMensal).toFixed(2) + '">' +
-                '</div>' +
-                '<div class="hint">Aluguel consultório, água, luz, materiais, conselho, etc.</div>' +
-              '</div>' +
-              '<div class="field">' +
-                '<label for="inpDependentes">Dependentes no IRPF</label>' +
-                '<input id="inpDependentes" type="number" step="1" min="0" max="15" value="' + Number(state.dependentes) + '">' +
-                '<div class="hint">R$ 189,59 por dependente/mês</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="callout neutral" style="margin-bottom:0;font-size:12.5px;">' +
-              '<div class="callout-title">🧾 Resumo da Apuração IRPF</div>' +
-              '<ul class="callout-list">' +
-                '<li>Faixa atual: <strong>' + esc(pf.irpfDetalhes.faixaLei15270) + '</strong>.</li>' +
-                '<li>Rendimento após Livro-Caixa: <strong>' + fmtMoney(pf.irpfDetalhes.rendimentoAposLivroCaixa) + '</strong>.</li>' +
-                '<li>Dedução aplicada (' + (pf.irpfDetalhes.usaSimplificado ? 'Desconto Simplificado' : 'INSS + Dependentes') + '): <strong>' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong>.</li>' +
-                '<li>IRPF devido estimado: <strong>' + fmtMoney(pf.irpfDetalhes.impostoDevido) + '</strong>.</li>' +
-              '</ul>' +
-            '</div>' +
+            '<div class="hint">Aluguel do consultório, água, luz, materiais, anuidade do conselho, etc.</div>' +
           '</div>' +
-
-          '<div class="card highlight-amber">' +
-            '<div class="card-head">' +
-              '<h2 class="card-title">🏛️ Espelho Técnico NFS-e Nacional (RFB)</h2>' +
-              '<span class="badge amber">Conferência RTC</span>' +
-            '</div>' +
-            '<div style="font-family:var(--font-mono);font-size:12px;line-height:1.75;color:var(--ink);">' +
-              '<div>cTribNac (LC 116): <strong>' + esc(snap.profession.lc116) + '</strong></div>' +
-              '<div>cNBS: <strong>' + esc(snap.profession.nbs) + '</strong> (' + esc(snap.profession.nbsDescricao) + ')</div>' +
-              '<div>CST / cClassTrib: <strong>' + esc(snap.profession.cst) + ' / ' + esc(snap.profession.cClassTrib) + '</strong> (Redução ' + r.reducaoCbsPct + '%)</div>' +
-              '<div>vBC (Base pós-ISS): <strong>' + fmtMoney(nt.baseCalculo) + '</strong></div>' +
-              '<div>pCBS / pAliqEfetCBS: <strong>' + fmtPct(r.cbsNominal) + ' &rarr; ' + fmtPct(r.cbsAliqEfetiva) + '</strong> (vCBS = ' + fmtMoney(nt.cbsValor) + ')</div>' +
-              '<div>pIBSUF / pIBSMun: <strong>' + fmtPct(r.ibsUfAliqEfetiva) + ' + ' + fmtPct(r.ibsMunAliqEfetiva) + '</strong> (vIBS = ' + fmtMoney(nt.ibsValor) + ')</div>' +
-            '</div>' +
+          '<div class="field">' +
+            '<label for="inpDependentes">Dependentes no IRPF</label>' +
+            '<input id="inpDependentes" type="number" step="1" min="0" max="15" value="' + Number(state.dependentes) + '">' +
+            '<div class="hint">Dedução legal de R$ 189,59 por dependente/mês.</div>' +
           '</div>' +
         '</div>' +
+        '<div class="callout neutral" style="margin-bottom:0;font-size:12.5px;">' +
+          '<div class="callout-title">🧾 Resumo da Apuração IRPF</div>' +
+          '<ul class="callout-list">' +
+            '<li>Faixa atual: <strong>' + esc(pf.irpfDetalhes.faixaLei15270) + '</strong>.</li>' +
+            '<li>Rendimento após Livro-Caixa: <strong>' + fmtMoney(pf.irpfDetalhes.rendimentoAposLivroCaixa) + '</strong>.</li>' +
+            '<li>Dedução aplicada (' + (pf.irpfDetalhes.usaSimplificado ? 'Desconto Simplificado' : 'INSS + Dependentes') + '): <strong>' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong>.</li>' +
+            '<li>IRPF devido estimado: <strong>' + fmtMoney(pf.irpfDetalhes.impostoDevido) + '</strong>.</li>' +
+          '</ul>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card highlight-amber">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">🏛️ Espelho Técnico NFS-e Nacional (RFB)</h2>' +
+          '<span class="badge amber">Conferência RTC</span>' +
+        '</div>' +
+        '<ul class="callout-list" style="font-family:var(--font-mono);font-size:12.5px;color:var(--ink);">' +
+          '<li>cTribNac (LC 116): <strong>' + esc(snap.profession.lc116) + '</strong></li>' +
+          '<li>cNBS: <strong>' + esc(snap.profession.nbs) + '</strong> (' + esc(snap.profession.nbsDescricao) + ')</li>' +
+          '<li>CST / cClassTrib: <strong>' + esc(snap.profession.cst) + ' / ' + esc(snap.profession.cClassTrib) + '</strong> (Redução ' + r.reducaoCbsPct + '%)</li>' +
+          '<li>vBC (Base pós-ISS): <strong>' + fmtMoney(nt.baseCalculo) + '</strong></li>' +
+          '<li>pCBS / pAliqEfetCBS: <strong>' + fmtPct(r.cbsNominal) + ' &rarr; ' + fmtPct(r.cbsAliqEfetiva) + '</strong> (vCBS = ' + fmtMoney(nt.cbsValor) + ')</li>' +
+          '<li>pIBSUF / pIBSMun: <strong>' + fmtPct(r.ibsUfAliqEfetiva) + ' + ' + fmtPct(r.ibsMunAliqEfetiva) + '</strong> (vIBS = ' + fmtMoney(nt.ibsValor) + ')</li>' +
+        '</ul>' +
       '</div>';
   }
 
@@ -1078,7 +1074,7 @@
             '</div>' +
           '</div>' +
 
-          '<div class="field-row stack-sm">' +
+          '<div class="field-row stack-sm align-inputs">' +
             '<div class="field">' +
               '<label for="inpCertificado">Certificado Digital e-CNPJ A1 (mensal)</label>' +
               '<div class="money-input"><span class="prefix">R$</span>' +
@@ -1095,7 +1091,7 @@
             '</div>' +
           '</div>' +
 
-          '<div class="field-row stack-sm">' +
+          '<div class="field-row stack-sm align-inputs">' +
             '<div class="field">' +
               '<label for="inpConselhoPj">Anuidade Conselho PJ (' + esc(prof.conselho) + ' PJ / mês)</label>' +
               '<div class="money-input"><span class="prefix">R$</span>' +
