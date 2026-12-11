@@ -85,6 +85,14 @@
     <section id="panel-consolidado" class="tab-panel" role="tabpanel"></section>
     <section id="panel-comparativo" class="tab-panel" role="tabpanel"></section>
     <section id="panel-regras" class="tab-panel" role="tabpanel"></section>
+
+    <div class="support-footer no-print">
+      <div class="support-actions">
+        <button type="button" class="btn small support-btn-dev" data-open-feedback>💬 Fale com o desenvolvedor</button>
+        <button type="button" class="btn small support-btn-coffee" data-open-pix>☕ Me pague um café</button>
+      </div>
+      <p class="support-note">Ferramenta gratuita de apoio ao planejamento tributário · Confira sempre a legislação oficial e um contador.</p>
+    </div>
   </main>
 
   <footer class="bottom-bar no-print">
@@ -121,6 +129,42 @@
     </div>
   </div>
 
+  <!-- MODAL: FALE COM O DESENVOLVEDOR -->
+  <div id="feedbackModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-box modal-box-wide">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-head">
+        <h2 id="feedbackModalTitle" class="card-title">💬 Fale com o desenvolvedor</h2>
+        <button type="button" class="btn icon-close" data-close-feedback aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="card-sub" style="margin-top:0;margin-bottom:12px;">Sugestões, correções de regras, novas profissões ou dúvidas são muito bem-vindas:</p>
+        <div id="feedbackFrameWrap" class="feedback-frame-wrap"></div>
+        <p class="feedback-fallback">
+          Não carregou? <a class="hint-link" href="https://docs.google.com/forms/d/e/1FAIpQLSeExwQLLXY9nAI6n32576JQa5Oe_PEftQVVt5DUeYVUiAxKNA/viewform" target="_blank" rel="noopener noreferrer">Abrir o formulário em nova aba ↗</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ME PAGUE UM CAFÉ (PIX) -->
+  <div id="pixModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pixModalTitle">
+    <div class="modal-box">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-head">
+        <h2 id="pixModalTitle" class="card-title">☕ Me pague um café!</h2>
+        <button type="button" class="btn icon-close" data-close-pix aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body pix-modal-body">
+        <p class="card-sub" style="margin-top:0;margin-bottom:14px;">Este app é gratuito e feito com carinho. Se ele te ajudou, considere apoiar com um Pix de qualquer valor — é opcional e muito bem-vindo!</p>
+        <div id="pixQrBox" class="pix-qr-box" aria-label="QR Code para doação via Pix"></div>
+        <div class="pix-receiver">Recebedor: <strong>Matheus</strong> · São Paulo</div>
+        <button type="button" id="btnCopyPixKey" class="btn primary" style="width:100%;">📋 Copiar chave Pix (Copia e Cola)</button>
+        <div id="pixCopiedMsg" class="pix-copied-msg hidden">✅ Chave copiada! Cole no app do seu banco.</div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -129,5 +173,8 @@
   <script src="./js/tax-engine.js"></script>
   <script src="./js/pdf-export.js"></script>
   <script src="./js/app.js"></script>
+  <script src="./js/vendor/qrcode.min.js"></script>
+  <script src="./js/support.js"></script>
+  <script src="./js/contador.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calc-cbs-ibs-v27';
+const CACHE_NAME = 'calc-cbs-ibs-v28';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,9 @@ const CORE_ASSETS = [
   './js/tax-engine.js',
   './js/pdf-export.js',
   './js/app.js',
+  './js/vendor/qrcode.min.js',
+  './js/support.js',
+  './js/contador.js',
   './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
