@@ -21,6 +21,7 @@
     LOCAL_HIT_KEY: 'calc_cbs_ibs_ultimo_hit',
     DEV_SESSION_KEY: 'calc_cbs_ibs_dev_auth_v1',
     DEV_LOCK_KEY: 'calc_cbs_ibs_dev_lock_v1',
+    DEV_DEVICE_KEY: 'calc_cbs_ibs_dev_device_v1',
     DEV_SALT: 'calc-cbs-ibs-dev-v1::',
     DEV_HASH_SHA256: 'af5671453dea2c7776437c1c513cdba6541f7adc4df0714f41b2ee83b7c9eeca'
   };
@@ -126,6 +127,19 @@
     } catch (_) {}
   }
 
+  // Lembrar este aparelho: guarda a própria chave (nunca exposta no código) e revalida pelo hash a cada abertura.
+  function lembrarAparelho(chave) {
+    try { localStorage.setItem(CFG.DEV_DEVICE_KEY, String(chave || '')); } catch (_) {}
+  }
+
+  function esquecerAparelho() {
+    try { localStorage.removeItem(CFG.DEV_DEVICE_KEY); } catch (_) {}
+  }
+
+  function chaveDoAparelho() {
+    try { return localStorage.getItem(CFG.DEV_DEVICE_KEY) || ''; } catch (_) { return ''; }
+  }
+
   function verificarChave(rawPass) {
     var st = readLock();
     if (st.until > Date.now()) return Promise.resolve(false);
@@ -216,7 +230,7 @@
       '<span class="dev-contador-local" title="Total de aberturas de página no mundo inteiro">únicos · <strong style="color:#fff;">' + nTotais + '</strong> aberturas</span>' +
       localBadge +
       '<button type="button" class="dev-contador-btn" data-dev-refresh aria-label="Atualizar" title="Atualizar contagem global">↻</button>' +
-      '<button type="button" class="dev-contador-btn" data-dev-logout aria-label="Trancar e sair" title="Sair do Modo Dev">🔒</button>';
+      '<button type="button" class="dev-contador-btn" data-dev-logout aria-label="Esquecer este aparelho" title="Sair do Modo Dev e esquecer este aparelho">🔒</button>';
     painel.style.display = 'flex';
 
     var btnRef = painel.querySelector('[data-dev-refresh]');
@@ -233,6 +247,7 @@
     if (btnOut) {
       btnOut.addEventListener('click', function () {
         setSessionAuth(false);
+        esquecerAparelho();
         painel.style.display = 'none';
       });
     }
@@ -267,7 +282,21 @@
   function iniciar() {
     registrarVisitaGlobal().then(function (res) {
       statsMemoria = res;
-      if (isSessionAuth()) abrirPainelAutenticado();
+      if (isSessionAuth()) {
+        abrirPainelAutenticado();
+        return;
+      }
+      var salva = chaveDoAparelho();
+      if (salva) {
+        verificarChave(salva).then(function (ok) {
+          if (ok) {
+            setSessionAuth(true);
+            abrirPainelAutenticado();
+          } else {
+            esquecerAparelho();
+          }
+        });
+      }
     });
 
     try {
@@ -280,6 +309,7 @@
             if (ok) {
               resetLock();
               setSessionAuth(true);
+              lembrarAparelho(tokenUrl);
               abrirPainelAutenticado();
             } else {
               registerFailSilent();
