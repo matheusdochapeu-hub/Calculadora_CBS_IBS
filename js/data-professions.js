@@ -30,7 +30,7 @@
       id: 'fisioterapeuta',
       nome: 'Fisioterapeuta',
       nomeCurto: 'Fisioterapia',
-      icone: '🦴',
+      icone: '🦵',
       conselho: 'CREFITO',
       categoria: 'saude_60',
       categoriaCurta: 'Saúde (-60%)',
