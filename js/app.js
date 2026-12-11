@@ -69,6 +69,7 @@
 
       // UI auxiliar
       profCategoryFilter: 'saude_60',
+      showAnualConsolidado: false,
       muniQuery: '',
       muniDropdownOpen: false
     };
@@ -863,6 +864,11 @@
       taxNamesLabel += ' (IRPF isento)';
     }
 
+    var showAnual = !!state.showAnualConsolidado;
+    function anualCell(html, cls) {
+      return showAnual ? ('<td class="num' + (cls ? (' ' + cls) : '') + '">' + html + '</td>') : '';
+    }
+
     panel.innerHTML =
       '<div class="kpi-grid cols-4">' +
         '<div class="kpi primary kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="inpFaturamento" title="Clique para editar o faturamento ou notas">' +
@@ -890,21 +896,21 @@
       '<div class="card">' +
         '<div class="card-head">' +
           '<h2 class="card-title">📊 Resumo Consolidado · CNPJ Técnico (PF)</h2>' +
-          '<span class="badge neutral">Mensal &amp; Anual</span>' +
+          '<button type="button" class="chip' + (showAnual ? ' active' : '') + '" data-action="toggle-anual" aria-pressed="' + (showAnual ? 'true' : 'false') + '">' + (showAnual ? '✓ Ocultar Anual (×12)' : '+ Exibir Anual (×12)') + '</button>' +
         '</div>' +
         '<div class="table-wrap"><table class="tax-table">' +
-          '<thead><tr><th>Item</th><th class="num">Mensal</th><th class="num">Anual (×12)</th></tr></thead>' +
+          '<thead><tr><th>Item</th><th class="num">Mensal</th>' + (showAnual ? '<th class="num">Anual (×12)</th>' : '') + '</tr></thead>' +
           '<tbody>' +
-            '<tr><td><strong>Faturamento Bruto (Líquido de Glosas)</strong></td><td class="num"><strong>' + fmtMoney(fat) + '</strong></td><td class="num"><strong>' + fmtMoney(fat * 12) + '</strong></td></tr>' +
-            '<tr><td>(&minus;) ISS Municipal (' + (state.issModo === 'fixo' ? 'Fixo' : fmtPct(r.issEfetivoPct)) + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss * 12) + '</td></tr>' +
-            '<tr><td>Base de Cálculo CBS/IBS (pós-ISS)</td><td class="num">' + fmtMoney(nt.baseCalculo) + '</td><td class="num">' + fmtMoney(nt.baseCalculo * 12) + '</td></tr>' +
-            '<tr><td>(&minus;) CBS (' + fmtPct(r.cbsAliqEfetiva) + ' s/ base pós-ISS)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs * 12) + '</td></tr>' +
-            '<tr><td>(&minus;) IBS (' + fmtPct(r.ibsAliqEfetiva) + ' = UF + Mun)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs * 12) + '</td></tr>' +
-            '<tr><td>(&minus;) INSS Contribuinte Individual (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss * 12) + '</td></tr>' +
-            '<tr><td>(&minus;) IRPF / Carnê-Leão ' + (state.incluirIrpf ? '(Lei 15.270/2025)' : '(desativado)') + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf * 12) + '</td></tr>' +
-            (pf.custosExtras > 0 ? '<tr><td>(&minus;) Outros custos operacionais PF</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras * 12) + '</td></tr>' : '') +
-            '<tr class="total-row"><td>Total Geral de Tributos &amp; Custos</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td><td class="num">' + fmtMoney(pf.custoTotalAnual) + '</td></tr>' +
-            '<tr class="net-row"><td>Resultado Líquido Final</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td><td class="num">' + fmtMoney(pf.liquidoAnual) + '</td></tr>' +
+            '<tr><td><strong>Faturamento Bruto (Líquido de Glosas)</strong></td><td class="num"><strong>' + fmtMoney(fat) + '</strong></td>' + anualCell('<strong>' + fmtMoney(fat * 12) + '</strong>') + '</tr>' +
+            '<tr><td>(&minus;) ISS Municipal (' + (state.issModo === 'fixo' ? 'Fixo' : fmtPct(r.issEfetivoPct)) + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss) + '</td>' + anualCell('&minus; ' + fmtMoney(pf.iss * 12), 'val-danger') + '</tr>' +
+            '<tr><td>Base de Cálculo CBS/IBS (pós-ISS)</td><td class="num">' + fmtMoney(nt.baseCalculo) + '</td>' + anualCell(fmtMoney(nt.baseCalculo * 12)) + '</tr>' +
+            '<tr><td>(&minus;) CBS (' + fmtPct(r.cbsAliqEfetiva) + ' s/ base pós-ISS)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs) + '</td>' + anualCell('&minus; ' + fmtMoney(pf.cbs * 12), 'val-danger') + '</tr>' +
+            '<tr><td>(&minus;) IBS (' + fmtPct(r.ibsAliqEfetiva) + ' = UF + Mun)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs) + '</td>' + anualCell('&minus; ' + fmtMoney(pf.ibs * 12), 'val-danger') + '</tr>' +
+            '<tr><td>(&minus;) INSS Contribuinte Individual (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss) + '</td>' + anualCell('&minus; ' + fmtMoney(pf.inss * 12), 'val-danger') + '</tr>' +
+            '<tr><td>(&minus;) IRPF / Carnê-Leão ' + (state.incluirIrpf ? '(Lei 15.270/2025)' : '(desativado)') + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf) + '</td>' + anualCell('&minus; ' + fmtMoney(pf.irpf * 12), 'val-danger') + '</tr>' +
+            (pf.custosExtras > 0 ? '<tr><td>(&minus;) Outros custos operacionais PF</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras) + '</td>' + anualCell('&minus; ' + fmtMoney(pf.custosExtras * 12), 'val-danger') + '</tr>' : '') +
+            '<tr class="total-row"><td>Total Geral de Tributos &amp; Custos</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td>' + anualCell(fmtMoney(pf.custoTotalAnual)) + '</tr>' +
+            '<tr class="net-row"><td>Resultado Líquido Final</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td>' + anualCell(fmtMoney(pf.liquidoAnual)) + '</tr>' +
           '</tbody>' +
         '</table></div>' +
 
@@ -1774,6 +1780,9 @@
         renderAll();
       } else if (action === 'quick-contador') {
         state.contadorMensal = parseFloat(target.getAttribute('data-val')) || 0;
+        renderAll();
+      } else if (action === 'toggle-anual') {
+        state.showAnualConsolidado = !state.showAnualConsolidado;
         renderAll();
       } else if (action === 'go-tab') {
         state.activeTab = target.getAttribute('data-tab');
