@@ -314,8 +314,8 @@
         : ('ISS ' + fmtPct(r.issEfetivoPct));
     var cityShort = snap.muniObj ? (snap.muniObj.nome + '/' + snap.muniObj.uf) : (state.municipioCustomNome || 'Personalizado');
     strip.innerHTML =
-      '<span class="ctx-pill"><span>' + snap.profession.icone + '</span><span><strong>' + esc(snap.profession.nome) + '</strong> · ' + esc(cityShort) + ' (<strong class="mono">' + issTxt + '</strong>)</span></span>' +
-      '<span class="ctx-pill"><span>📅</span><span><strong>' + r.ano + '</strong> · CBS <strong class="mono">' + fmtPct(r.cbsAliqEfetiva) + '</strong> + IBS <strong class="mono">' + fmtPct(r.ibsAliqEfetiva) + '</strong> · INSS <strong class="mono">' + snap.inssCalc.codigoSelecionado + '</strong></span></span>';
+      '<button type="button" class="ctx-pill" data-action="jump-edit" data-tab="calc" data-target="inpMuniSearch" title="Editar profissão ou município"><span>' + snap.profession.icone + '</span><span><strong>' + esc(snap.profession.nome) + '</strong> · ' + esc(cityShort) + ' (<strong class="mono">' + issTxt + '</strong>)</span></button>' +
+      '<button type="button" class="ctx-pill" data-action="jump-edit" data-tab="calc" data-target="selAno" title="Editar ano e alíquotas"><span>📅</span><span><strong>' + r.ano + '</strong> · CBS <strong class="mono">' + fmtPct(r.cbsAliqEfetiva) + '</strong> + IBS <strong class="mono">' + fmtPct(r.ibsAliqEfetiva) + '</strong> · INSS Cód. <strong class="mono">' + snap.inssCalc.codigoSelecionado + '</strong></span></button>';
   }
 
   function renderTabButtons() {
@@ -335,9 +335,8 @@
     var el = document.getElementById('bottomSummary');
     if (!el) return;
     var pf = snap.comparison.cnpjTecnico;
-    var totalNotasInss = TE.round2(snap.noteTotals.totalImpostosNota + snap.inssCalc.selecionado.valorMensal);
     el.innerHTML =
-      '<div><div class="b-lbl">Impostos</div><div class="b-val" style="color:var(--danger);">' + fmtMoney(totalNotasInss) + '</div></div>' +
+      '<div><div class="b-lbl">Impostos</div><div class="b-val" style="color:var(--danger);">' + fmtMoney(pf.totalTributos) + '</div></div>' +
       '<div><div class="b-lbl">Líquido</div><div class="b-val" style="color:var(--success-ink);">' + fmtMoney(pf.liquidoMensal) + '</div></div>';
   }
 
@@ -442,14 +441,14 @@
       }).join('');
 
       revenueSectionHtml =
-        '<div class="field-row stack-sm" style="margin-bottom:8px;">' +
-          '<div class="field" style="margin-bottom:0;">' +
-            '<label for="inpNewNoteDesc">Paciente / Cliente / Descrição da Nota</label>' +
+        '<div class="field-row stack-sm align-inputs" style="margin-bottom:8px;">' +
+          '<div class="field">' +
+            '<label for="inpNewNoteDesc">Paciente / Cliente / Descrição</label>' +
             '<input id="inpNewNoteDesc" type="text" placeholder="Ex.: Maria Silva · 4 sessões">' +
           '</div>' +
-          '<div class="field" style="margin-bottom:0;">' +
+          '<div class="field">' +
             '<label for="inpNewNoteVal">Valor da Nota (R$)</label>' +
-            '<div style="display:flex;gap:6px;">' +
+            '<div style="display:flex;gap:8px;">' +
               '<div class="money-input" style="flex:1;"><span class="prefix">R$</span>' +
                 '<input id="inpNewNoteVal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00">' +
               '</div>' +
@@ -544,12 +543,11 @@
 
           '<div class="card">' +
             '<div class="card-head">' +
-              '<h2 class="card-title">2. Faturamento ou Notas Destacadas</h2>' +
-              '<span class="badge neutral">Passo 2</span>' +
+              '<h2 class="card-title">2. Faturamento ou Notas</h2>' +
             '</div>' +
             '<div class="seg-group">' +
-              '<button type="button" class="seg-btn' + (state.inputMode === 'faturamento' ? ' active' : '') + '" data-action="set-input-mode" data-val="faturamento">💵 Faturamento / Nota Única</button>' +
-              '<button type="button" class="seg-btn' + (state.inputMode === 'notas' ? ' active' : '') + '" data-action="set-input-mode" data-val="notas">🧾 Notas Destacadas (Lista)</button>' +
+              '<button type="button" class="seg-btn' + (state.inputMode === 'faturamento' ? ' active' : '') + '" data-action="set-input-mode" data-val="faturamento">💵 Faturamento / Nota</button>' +
+              '<button type="button" class="seg-btn' + (state.inputMode === 'notas' ? ' active' : '') + '" data-action="set-input-mode" data-val="notas">🧾 Lista de Notas</button>' +
             '</div>' +
             revenueSectionHtml +
           '</div>' +
@@ -571,8 +569,8 @@
               ? '<div class="field"><label for="inpMuniCustomNome">Nome do Município</label><input id="inpMuniCustomNome" type="text" placeholder="Ex.: Pirassununga - SP" value="' + esc(state.municipioCustomNome) + '"></div>'
               : '') +
             '<div class="seg-group">' +
-              '<button type="button" class="seg-btn' + (state.issModo === 'percentual' ? ' active' : '') + '" data-action="set-iss-modo" data-val="percentual">% ISS na Nota</button>' +
-              '<button type="button" class="seg-btn' + (state.issModo === 'fixo' ? ' active' : '') + '" data-action="set-iss-modo" data-val="fixo">📌 ISS Fixo Autônomo</button>' +
+              '<button type="button" class="seg-btn' + (state.issModo === 'percentual' ? ' active' : '') + '" data-action="set-iss-modo" data-val="percentual">% na Nota</button>' +
+              '<button type="button" class="seg-btn' + (state.issModo === 'fixo' ? ' active' : '') + '" data-action="set-iss-modo" data-val="fixo">ISS Fixo</button>' +
               '<button type="button" class="seg-btn' + (state.issModo === 'isento' ? ' active' : '') + '" data-action="set-iss-modo" data-val="isento">Isento (0%)</button>' +
             '</div>' +
             issDetailField +
@@ -603,12 +601,12 @@
               '</div>' +
             '</div>' +
             (state.modoRegraCbs === 'custom'
-              ? '<div class="field-row" style="grid-template-columns:1fr 1fr 1fr;">' +
+              ? '<div class="field-row cols-3">' +
                   '<div class="field"><label for="inpCustCbs">CBS Nominal (%)</label><input id="inpCustCbs" type="number" step="0.01" min="0" value="' + Number(state.customCbsNominal).toFixed(2) + '"></div>' +
                   '<div class="field"><label for="inpCustIbsUf">IBS UF (%)</label><input id="inpCustIbsUf" type="number" step="0.01" min="0" value="' + Number(state.customIbsUfNominal).toFixed(2) + '"></div>' +
                   '<div class="field"><label for="inpCustIbsMun">IBS Mun (%)</label><input id="inpCustIbsMun" type="number" step="0.01" min="0" value="' + Number(state.customIbsMunNominal).toFixed(2) + '"></div>' +
                 '</div>'
-              : '<div style="font-size:11.5px;color:var(--ink-soft);">' + esc(r.schedule.descricao) + '</div>') +
+              : '<div style="font-size:12px;color:var(--ink-muted);margin-top:10px;">' + esc(r.schedule.descricao) + '</div>') +
           '</div>' +
         '</div>' +
 
@@ -702,16 +700,16 @@
           '<h2 class="card-title">🎛️ Salário de Contribuição para o Código 1007 (20%)</h2>' +
           '<span class="badge neutral">Entre ' + fmtMoney(inss.salarioMinimo) + ' e ' + fmtMoney(inss.tetoInss) + '</span>' +
         '</div>' +
-        '<div class="field-row stack-sm" style="align-items:center;">' +
-          '<div class="field" style="margin-bottom:0;">' +
+        '<div class="field-row stack-sm align-inputs">' +
+          '<div class="field">' +
             '<label for="inpInssBase20">Base de Contribuição (R$)</label>' +
             '<div class="money-input"><span class="prefix">R$</span>' +
               '<input id="inpInssBase20" type="number" step="10" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" inputmode="decimal" value="' + Number(inss.plano1007.base).toFixed(2) + '">' +
             '</div>' +
           '</div>' +
-          '<div class="field" style="margin-bottom:0;">' +
+          '<div class="field">' +
             '<label>Guia Cód. 1007 (20% sobre a base)</label>' +
-            '<div style="font-family:var(--font-mono);font-size:21px;font-weight:700;color:var(--primary-deep);">' + fmtMoney(inss.plano1007.valorMensal) + ' <span style="font-size:12.5px;color:var(--ink-soft);">/mês</span></div>' +
+            '<div class="value-display-box">' + fmtMoney(inss.plano1007.valorMensal) + ' <span>/mês</span></div>' +
           '</div>' +
         '</div>' +
         '<input id="rngInssBase20" type="range" style="margin-top:10px;" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" step="10" value="' + inss.plano1007.base + '">' +
@@ -758,7 +756,7 @@
         '</div>' +
 
         '<div class="inss-plan-grid" style="margin-bottom:0;">' +
-          '<div class="plan-card' + (inss.codigoSelecionado === '1163' ? ' active' : '') + '" data-action="select-inss" data-code="1163">' +
+          '<div class="plan-card' + (inss.codigoSelecionado === '1163' ? ' active' : '') + '" role="button" tabindex="0" data-action="select-inss" data-code="1163">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;">' +
               '<span class="badge green">Código GPS 1163</span>' +
               (inss.codigoSelecionado === '1163' ? '<span class="badge terracotta">✓ Selecionado</span>' : '<span class="badge neutral">Toque para escolher</span>') +
@@ -774,7 +772,7 @@
             '</ul>' +
           '</div>' +
 
-          '<div class="plan-card' + (inss.codigoSelecionado === '1007' ? ' active' : '') + '" data-action="select-inss" data-code="1007">' +
+          '<div class="plan-card' + (inss.codigoSelecionado === '1007' ? ' active' : '') + '" role="button" tabindex="0" data-action="select-inss" data-code="1007">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;">' +
               '<span class="badge amber">Código GPS 1007</span>' +
               (inss.codigoSelecionado === '1007' ? '<span class="badge terracotta">✓ Selecionado</span>' : '<span class="badge neutral">Toque para escolher</span>') +
@@ -1024,14 +1022,13 @@
             '<h2 class="card-title">👤 CNPJ Técnico (PF)</h2>' +
             (cmp.vencedor === 'cnpj_tecnico' ? '<span class="badge terracotta">🏆 Mais Econômico</span>' : '<span class="badge neutral">PF · PFAE</span>') +
           '</div>' +
-          '<p class="card-sub" style="margin-bottom:8px;font-size:12px;">Toque em qualquer linha para ir direto ao campo de edição.</p>' +
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="calc" data-target="inpIssAliq" title="Clique para editar município e ISS"><td>ISS Municipal <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.iss) + '</td></tr>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="calc" data-target="selAno" title="Clique para editar ano e regra CBS/IBS"><td>CBS + IBS (' + esc(prof.categoriaCurta) + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.totalCbsIbs) + '</td></tr>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="inss" data-target="inpInssBase20" title="Clique para configurar o INSS"><td>INSS Autônomo (Cód. ' + pf.inssCodigo + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.inss) + '</td></tr>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="consolidado" data-target="inpLivroCaixa" title="Clique para ajustar IRPF e Livro-Caixa"><td>IRPF / Carnê-Leão ' + (cmp.incluirIrpf ? '' : '(desligado)') + ' <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.irpf) + '</td></tr>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="meCustosCard" title="Clique para editar custos extras da PF"><td>Outros custos PF (e-CPF, etc. · mensal) <span class="edit-cue">✎</span></td><td class="num">' + fmtMoney(pf.custosExtras) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="inpIssAliq" title="Editar município e ISS"><td>ISS Municipal&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.iss) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="selAno" title="Editar ano e regra CBS/IBS"><td>CBS + IBS (' + esc(prof.categoriaCurta) + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.totalCbsIbs) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="inss" data-target="inpInssBase20" title="Configurar INSS"><td>INSS Autônomo (Cód. ' + pf.inssCodigo + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.inss) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="consolidado" data-target="inpLivroCaixa" title="Ajustar IRPF e Livro-Caixa"><td>IRPF / Carnê-Leão' + (cmp.incluirIrpf ? '' : ' (desligado)') + '&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.irpf) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="meCustosCard" title="Editar custos extras da PF"><td>Outros custos PF (e-CPF, etc. · mensal)&nbsp;<span class="edit-cue">✎</span></td><td class="num">' + fmtMoney(pf.custosExtras) + '</td></tr>' +
               '<tr class="total-row"><td>Custo Total Mensal PF (' + fmtPct(pf.cargaTotalPct) + ')</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td></tr>' +
               '<tr class="net-row"><td>Líquido Mensal no Bolso</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td></tr>' +
               '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(pf.liquidoAnual) + '</strong></td></tr>' +
@@ -1044,15 +1041,14 @@
             '<h2 class="card-title">🏢 ME (Simples · Anexo ' + me.anexo + ')</h2>' +
             (cmp.vencedor === 'me' ? '<span class="badge green">🏆 Mais Econômico</span>' : '<span class="badge neutral">PJ · Simples</span>') +
           '</div>' +
-          '<p class="card-sub" style="margin-bottom:8px;font-size:12px;">Toque em qualquer linha para ir direto ao campo de edição.</p>' +
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Clique para ajustar estratégia de Pró-labore / Fator R"><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Clique para editar Pró-labore"><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.proLabore) + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
-              (me.cppPatronalAnexoIV > 0 ? '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore"><td>CPP Patronal 20% fora do DAS (Anexo IV · Advocacia) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.cppPatronalAnexoIV) + '</td></tr>' : '') +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Clique para ajustar Pró-labore"><td>IRRF s/ Pró-labore (Lei 15.270/2025) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="inpContador" title="Clique para editar honorários do contador"><td>Honorários do Contador (mensal) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.custosFixos.contadorMensal) + '</td></tr>' +
-              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="inpCertificado" title="Clique para editar e-CNPJ, Alvará, Conselho PJ e Extras (mensais)"><td>e-CNPJ + Alvará/Taxas + Conselho PJ + Extras (rateio mensal) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(TE.round2(me.custosFixos.total - me.custosFixos.contadorMensal)) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Ajustar Pró-labore / Fator R"><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Editar Pró-labore"><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.proLabore) + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
+              (me.cppPatronalAnexoIV > 0 ? '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore"><td>CPP Patronal 20% fora do DAS (Anexo IV · Advocacia)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.cppPatronalAnexoIV) + '</td></tr>' : '') +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Ajustar Pró-labore"><td>IRRF s/ Pró-labore (Lei 15.270/2025)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="inpContador" title="Editar honorários do contador"><td>Honorários do Contador (mensal)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.custosFixos.contadorMensal) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="inpCertificado" title="Editar e-CNPJ, Alvará, Conselho PJ e Extras"><td>e-CNPJ + Alvará/Taxas + Conselho PJ + Extras (rateio mensal)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(TE.round2(me.custosFixos.total - me.custosFixos.contadorMensal)) + '</td></tr>' +
               '<tr class="total-row"><td>Custo Total Mensal ME (' + fmtPct(me.cargaTotalMePct) + ')</td><td class="num">' + fmtMoney(me.custoTotalMeMensal) + '</td></tr>' +
               '<tr class="net-row"><td>Líquido Mensal (Pró-labore + Lucro Isento)</td><td class="num">' + fmtMoney(me.liquidoMeMensal) + '</td></tr>' +
               '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(me.liquidoMeAnual) + '</strong></td></tr>' +
@@ -1125,9 +1121,9 @@
             '<div class="field">' +
               '<label for="selModoProLabore">Estratégia de Pró-labore (ME)</label>' +
               '<select id="selModoProLabore">' +
-                '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (' + (prof.simplesNacional.anexoFixo ? ('Anexo ' + prof.simplesNacional.anexoFixo + ' · 1 Salário Mínimo') : (prof.simplesNacional.sujeitoFatorR ? 'Anexo III · 28% Fator R' : 'Anexo III direto · 1 Salário Mínimo')) + ')</option>' +
-                '<option value="salario_minimo"' + (state.modoProLabore === 'salario_minimo' ? ' selected' : '') + '>1 Salário Mínimo fixo (' + fmtMoney(state.salarioMinimo) + ')</option>' +
-                '<option value="custom"' + (state.modoProLabore === 'custom' ? ' selected' : '') + '>Informar Pró-labore manualmente</option>' +
+                '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (' + (prof.simplesNacional.anexoFixo ? ('Anexo ' + prof.simplesNacional.anexoFixo + ' · 1 SM') : (prof.simplesNacional.sujeitoFatorR ? 'Fator R · 28%' : 'Anexo III · 1 SM')) + ')</option>' +
+                '<option value="salario_minimo"' + (state.modoProLabore === 'salario_minimo' ? ' selected' : '') + '>1 Salário Mínimo (' + fmtMoney(state.salarioMinimo) + ')</option>' +
+                '<option value="custom"' + (state.modoProLabore === 'custom' ? ' selected' : '') + '>Informar manualmente</option>' +
               '</select>' +
             '</div>' +
             (state.modoProLabore === 'custom'
@@ -1279,8 +1275,8 @@
           '<h2 class="card-title">📅 Transição de Alíquotas (2026–2033) · ' + esc(prof.nome) + '</h2>' +
           '<span class="badge terracotta">' + esc(prof.categoriaCurta) + '</span>' +
         '</div>' +
-        '<div class="table-wrap"><table class="tax-table">' +
-          '<thead><tr><th>Ano</th><th class="num">ISS</th><th class="num">CBS Efetiva</th><th class="num">IBS Efetivo</th><th class="num">CBS + IBS</th></tr></thead>' +
+        '<div class="table-wrap"><table class="tax-table compact-mobile">' +
+          '<thead><tr><th>Ano</th><th class="num">ISS</th><th class="num">CBS</th><th class="num">IBS</th><th class="num">CBS+IBS</th></tr></thead>' +
           '<tbody>' + scheduleRows + '</tbody>' +
         '</table></div>' +
         '<div class="hint" style="margin-top:8px;">* A partir de 2029, o ISS cai 10% ao ano até ser extinto em 2033, enquanto o IBS sobe gradualmente (referência plena estimada em 17,70%, sujeita à fixação futura pelo Senado).</div>' +
@@ -1301,6 +1297,24 @@
     if (badge) badge.textContent = String(loadSavedList().length);
   }
 
+  var modalScrollY = 0;
+
+  function lockBodyScroll() {
+    if (document.body.classList.contains('modal-open')) return;
+    modalScrollY = window.scrollY || window.pageYOffset || 0;
+    document.documentElement.classList.add('modal-open');
+    document.body.classList.add('modal-open');
+    document.body.style.top = (-modalScrollY) + 'px';
+  }
+
+  function unlockBodyScroll() {
+    if (!document.body.classList.contains('modal-open')) return;
+    document.documentElement.classList.remove('modal-open');
+    document.body.classList.remove('modal-open');
+    document.body.style.top = '';
+    try { window.scrollTo(0, modalScrollY); } catch (e) {}
+  }
+
   function openSavedModal(focusSaveForm) {
     var backdrop = document.getElementById('savedModalBackdrop');
     var body = document.getElementById('savedModalBody');
@@ -1311,35 +1325,36 @@
     var defaultName = snap.profession.nomeCurto + ' · ' + fmtMoney(snap.noteTotals.valorServicoLiquido) + ' (' + snap.noteTotals.rates.ano + ')';
 
     var listHtml = list.length === 0
-      ? '<div class="callout neutral">Nenhuma simulação salva ainda neste dispositivo. Use o formulário acima para guardar suas simulações.</div>'
+      ? '<div class="callout neutral" style="margin-bottom:0;">Nenhuma simulação salva ainda neste dispositivo. Salve acima para comparar cenários depois.</div>'
       : list.map(function (s) {
           return '<div class="sim-item">' +
             '<div class="sim-item-head">' +
-              '<div>' +
-                '<div style="font-weight:800;font-size:13.5px;">' + esc(s.name) + '</div>' +
-                '<div style="font-size:11.5px;color:var(--ink-soft);">' + esc(s.summary) + '</div>' +
-                '<div style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;">Salvo em ' + esc(s.savedAtBr) + '</div>' +
+              '<div class="sim-item-info">' +
+                '<div class="sim-item-title">' + esc(s.name) + '</div>' +
+                '<div class="sim-item-sub">' + esc(s.summary) + '</div>' +
+                '<div class="sim-item-date">Salvo em ' + esc(s.savedAtBr) + '</div>' +
               '</div>' +
-              '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+              '<div class="sim-item-actions">' +
                 '<button type="button" class="btn small primary" data-action="load-sim" data-id="' + esc(s.id) + '">Abrir</button>' +
-                '<button type="button" class="btn small danger-ghost" data-action="del-sim" data-id="' + esc(s.id) + '">🗑️</button>' +
+                '<button type="button" class="btn small danger-ghost" data-action="del-sim" data-id="' + esc(s.id) + '" aria-label="Excluir simulação">🗑️</button>' +
               '</div>' +
             '</div>' +
           '</div>';
         }).join('');
 
     body.innerHTML =
-      '<div class="card highlight-primary" style="margin-bottom:14px;">' +
-        '<div class="field" style="margin-bottom:8px;">' +
+      '<div class="modal-save-box">' +
+        '<div class="field" style="margin-bottom:10px;">' +
           '<label for="inpSaveSimName">Nome desta simulação</label>' +
           '<input id="inpSaveSimName" type="text" value="' + esc(defaultName) + '">' +
         '</div>' +
         '<button type="button" id="btnConfirmSaveSim" class="btn primary" style="width:100%;">💾 Salvar Simulação Atual</button>' +
       '</div>' +
-      '<div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:8px;">HISTÓRICO LOCAL (' + list.length + ')</div>' +
+      '<div class="modal-section-lbl">Histórico local (' + list.length + ')</div>' +
       listHtml;
 
     backdrop.classList.remove('hidden');
+    lockBodyScroll();
     if (focusSaveForm) {
       var inp = document.getElementById('inpSaveSimName');
       if (inp) { inp.focus(); inp.select(); }
@@ -1349,6 +1364,9 @@
   function closeSavedModal() {
     var backdrop = document.getElementById('savedModalBackdrop');
     if (backdrop) backdrop.classList.add('hidden');
+    if (document.getElementById('shareModalBackdrop').classList.contains('hidden')) {
+      unlockBodyScroll();
+    }
   }
 
   function saveCurrentSimulation() {
@@ -1443,24 +1461,28 @@
     var summary = buildWhatsappSummary(snap);
 
     body.innerHTML =
-      '<p class="card-sub">Compartilhe este PWA ou envie esta simulação pronta com todos os parâmetros preenchidos:</p>' +
       '<div class="field">' +
-        '<label>Link direto desta simulação</label>' +
+        '<label for="inpShareUrl">Link direto desta simulação</label>' +
         '<input id="inpShareUrl" type="text" readonly value="' + esc(url) + '">' +
       '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
-        '<button type="button" id="btnCopyShareUrl" class="btn primary" style="flex:1;">📋 Copiar Link</button>' +
-        '<button type="button" id="btnCopySummary" class="btn" style="flex:1;">💬 Copiar Resumo WhatsApp</button>' +
+      '<div class="modal-actions-grid">' +
+        '<button type="button" id="btnCopyShareUrl" class="btn primary">📋 Copiar Link</button>' +
+        '<button type="button" id="btnCopySummary" class="btn">💬 Resumo WhatsApp</button>' +
       '</div>' +
-      (navigator.share ? '<button type="button" id="btnNativeShare" class="btn" style="width:100%;margin-bottom:10px;">📤 Compartilhar pelo Dispositivo</button>' : '') +
-      '<div class="callout neutral" style="margin-bottom:0;font-size:11.5px;white-space:pre-line;">' + esc(summary) + '</div>';
+      (navigator.share ? '<button type="button" id="btnNativeShare" class="btn" style="width:100%;margin-bottom:12px;">📤 Compartilhar pelo Dispositivo</button>' : '') +
+      '<div class="modal-section-lbl" style="margin-top:6px;">Prévia do resumo</div>' +
+      '<div class="share-preview-box">' + esc(summary) + '</div>';
 
     backdrop.classList.remove('hidden');
+    lockBodyScroll();
   }
 
   function closeShareModal() {
     var backdrop = document.getElementById('shareModalBackdrop');
     if (backdrop) backdrop.classList.add('hidden');
+    if (document.getElementById('savedModalBackdrop').classList.contains('hidden')) {
+      unlockBodyScroll();
+    }
   }
 
   /* ---------- Motor Automático do Salário Mínimo (BCB SGS 1619 + IPEA) ---------- */
@@ -1555,6 +1577,16 @@
     document.getElementById('btnCloseSavedModal').addEventListener('click', closeSavedModal);
     document.getElementById('btnCloseShareModal').addEventListener('click', closeShareModal);
 
+    var bottomSum = document.getElementById('bottomSummary');
+    if (bottomSum) {
+      bottomSum.addEventListener('click', function () {
+        state.activeTab = 'consolidado';
+        renderTabButtons();
+        persistState();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+      });
+    }
+
     document.getElementById('savedModalBackdrop').addEventListener('click', function (e) {
       if (e.target.id === 'savedModalBackdrop') closeSavedModal();
     });
@@ -1564,6 +1596,10 @@
 
     // Global delegated clicks
     document.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'inpShareUrl' && typeof e.target.select === 'function') {
+        e.target.select();
+        return;
+      }
       var target = e.target.closest('[data-action], #btnAddNote, #btnFetchWage, #btnConfirmSaveSim, #btnCopyShareUrl, #btnCopySummary, #btnNativeShare');
       if (!target) {
         // Fecha dropdown de município ao clicar fora
@@ -1721,13 +1757,35 @@
       }
     });
 
-    // Ativação via teclado (Enter/Espaço) para cards e linhas clicáveis
+    // Atalhos de teclado: Escape fecha modais, Enter salva no modal, Enter/Espaço ativa elementos clicáveis
     document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      var jumpEl = e.target && e.target.closest ? e.target.closest('[data-action="jump-edit"]') : null;
-      if (jumpEl) {
+      if (e.key === 'Escape') {
+        var sm = document.getElementById('savedModalBackdrop');
+        var sh = document.getElementById('shareModalBackdrop');
+        if (sm && !sm.classList.contains('hidden')) { closeSavedModal(); return; }
+        if (sh && !sh.classList.contains('hidden')) { closeShareModal(); return; }
+        if (state.muniDropdownOpen) {
+          state.muniDropdownOpen = false;
+          var dd = document.getElementById('muniDropdown');
+          if (dd) dd.classList.add('hidden');
+        }
+        return;
+      }
+      if (e.key === 'Enter' && e.target && e.target.id === 'inpSaveSimName') {
         e.preventDefault();
-        jumpEl.click();
+        saveCurrentSimulation();
+        return;
+      }
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target && e.target.id === 'bottomSummary') {
+        e.preventDefault();
+        e.target.click();
+        return;
+      }
+      var actEl = e.target && e.target.closest ? e.target.closest('[data-action="jump-edit"], .plan-card[data-action="select-inss"]') : null;
+      if (actEl) {
+        e.preventDefault();
+        actEl.click();
       }
     });
 

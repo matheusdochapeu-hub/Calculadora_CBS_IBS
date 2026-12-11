@@ -26,7 +26,7 @@
           <img src="./icons/favicon.svg" alt="Calculadora CBS e IBS" class="brand-logo">
           <div style="min-width:0;">
             <h1 class="brand-title">Calculadora CBS &amp; IBS</h1>
-            <div class="brand-sub">Profissionais Liberais · Reforma Tributária (LC 214/2025)</div>
+            <div class="brand-sub">Profissionais Liberais · LC 214/2025</div>
           </div>
         </div>
         <div class="header-actions">
@@ -89,7 +89,7 @@
 
   <footer class="bottom-bar no-print">
     <div class="bottom-bar-inner">
-      <div class="bottom-summary" id="bottomSummary"></div>
+      <div class="bottom-summary" id="bottomSummary" role="button" tabindex="0" title="Toque para abrir o Consolidado"></div>
       <div class="bottom-actions">
         <button type="button" id="btnSaveBottom" class="btn small">💾 Salvar</button>
         <button type="button" id="btnPdfBottom" class="btn small primary">📄 PDF</button>
@@ -100,22 +100,24 @@
   <!-- MODAL: SALVAR / HISTÓRICO DE SIMULAÇÕES -->
   <div id="savedModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="savedModalTitle">
     <div class="modal-box">
-      <div class="card-head">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-head">
         <h2 id="savedModalTitle" class="card-title">💾 Simulações Salvas</h2>
-        <button type="button" id="btnCloseSavedModal" class="btn small">✕ Fechar</button>
+        <button type="button" id="btnCloseSavedModal" class="btn icon-close" aria-label="Fechar">✕</button>
       </div>
-      <div id="savedModalBody"></div>
+      <div id="savedModalBody" class="modal-body"></div>
     </div>
   </div>
 
   <!-- MODAL: COMPARTILHAR -->
   <div id="shareModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
     <div class="modal-box">
-      <div class="card-head">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-head">
         <h2 id="shareModalTitle" class="card-title">🔗 Compartilhar Simulação</h2>
-        <button type="button" id="btnCloseShareModal" class="btn small">✕ Fechar</button>
+        <button type="button" id="btnCloseShareModal" class="btn icon-close" aria-label="Fechar">✕</button>
       </div>
-      <div id="shareModalBody"></div>
+      <div id="shareModalBody" class="modal-body"></div>
     </div>
   </div>
 
