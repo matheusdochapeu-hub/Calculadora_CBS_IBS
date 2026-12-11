@@ -1150,7 +1150,7 @@
           '<div>Economia Anual: <strong>' + fmtMoney(cmp.economiaAnual) + '</strong></div>' +
           '<div>Ponto de Equilíbrio: <strong>' + (be.breakEvenMonthly ? fmtMoney(be.breakEvenMonthly) + '/mês' : 'Acima de R$ 30 mil') + '</strong></div>' +
         '</div>' +
-        '<div style="font-size:12.5px;opacity:0.94;margin-top:8px;">🛡️ Base do INSS (aposentadoria): <strong>PF ' + fmtMoney(pf.inssBase) + '</strong> · <strong>ME ' + fmtMoney(me.baseInssProLabore) + '</strong>' +
+        '<div style="font-size:12.5px;opacity:0.94;margin-top:8px;">🛡️ INSS (aposentadoria): <strong>PF contribui sobre ' + fmtMoney(pf.inssBase) + '</strong> · <strong>ME sobre ' + fmtMoney(me.baseInssProLabore) + '</strong>' +
           (me.baseInssProLabore > pf.inssBase + 0.01 ? ' — a ME contribui mais para a aposentadoria.' : (pf.inssBase > me.baseInssProLabore + 0.01 ? ' — a PF contribui mais para a aposentadoria.' : ' — mesma base nos dois.')) +
         '</div>' +
       '</div>' +
