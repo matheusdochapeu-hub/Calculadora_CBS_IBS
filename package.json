@@ -1,0 +1,15 @@
+{
+  "name": "calculadora-cbs-ibs",
+  "version": "1.0.0",
+  "description": "Calculadora PWA de CBS, IBS, ISS, INSS e Comparativo CNPJ Técnico vs ME para profissionais liberais (LC 214/2025).",
+  "private": false,
+  "scripts": {
+    "test": "node test/tax-engine.test.js",
+    "check": "node --check js/data-professions.js && node --check js/data-municipios.js && node --check js/tax-engine.js && node --check js/pdf-export.js && node --check js/app.js && node --check sw.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/matheusdochapeu-hub/Calculadora_CBS_IBS.git"
+  },
+  "license": "MIT"
+}

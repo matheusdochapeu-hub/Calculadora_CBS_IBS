@@ -1,0 +1,1730 @@
+/**
+ * Controlador Principal da Calculadora CBS & IBS (PWA)
+ * Gerencia estado reativo, 5 abas, busca de municípios, notas destacadas,
+ * motor de salário mínimo (BCB SGS 1619 / IPEA), persistência localStorage,
+ * compartilhamento por URL/WhatsApp/WebShare e exportação PDF.
+ */
+(function () {
+  'use strict';
+
+  var STORAGE_STATE_KEY = 'calc_cbs_ibs_state_v1';
+  var STORAGE_SAVED_KEY = 'calc_cbs_ibs_saved_v1';
+
+  var TE = window.TaxEngine;
+  var PROFS = window.CalcProfessions;
+  var MUNIS = window.CalcMunicipios;
+
+  var deferredInstallPrompt = null;
+  var toastTimer = null;
+  var wageLoading = false;
+
+  function defaultState() {
+    return {
+      activeTab: 'calc',
+      professionId: 'fisioterapeuta',
+      ano: 2027,
+      modoRegraCbs: 'oficial_sf61', // 'oficial_sf61' | 'cheia_105' | 'custom'
+      customCbsNominal: 10.40,
+      customIbsUfNominal: 0.05,
+      customIbsMunNominal: 0.05,
+
+      // Município & ISS
+      municipioIbge: '3543402', // Ribeirão Preto - SP
+      municipioCustomNome: '',
+      issModo: 'percentual', // 'percentual' | 'fixo' | 'isento'
+      issAliquotaPct: 2.00,
+      issFixoMensal: 85.00,
+
+      // Faturamento ou Notas Destacadas
+      inputMode: 'faturamento', // 'faturamento' | 'notas'
+      faturamentoMensal: 6000.00,
+      descontoIncondicional: 0.00,
+      notes: [
+        { id: 'n1', descricao: 'Paciente / Cliente 01', valor: 1200.00, desconto: 0, incluida: true },
+        { id: 'n2', descricao: 'Paciente / Cliente 02', valor: 1800.00, desconto: 0, incluida: true },
+        { id: 'n3', descricao: 'Paciente / Cliente 03', valor: 3000.00, desconto: 0, incluida: true }
+      ],
+
+      // INSS Contribuinte Individual
+      inssCodigo: '1163', // '1163' | '1007'
+      salarioMinimo: TE.getDefaultMinWage(2027),
+      salarioMinimoFonte: 'Previsão 2027 (PLOA/INPC) · editável',
+      tetoInss: TE.getDefaultInssCeiling(2027),
+      inssBase20: TE.getDefaultMinWage(2027),
+
+      // IRPF / Consolidado / Comparativo PF vs ME
+      incluirIrpf: true,
+      livroCaixaMensal: 400.00,
+      dependentes: 0,
+      custosExtrasPfMensal: 0.00,
+
+      // ME (Simples Nacional)
+      modoProLabore: 'fator_r_auto', // 'fator_r_auto' | 'salario_minimo' | 'custom'
+      proLaboreCustom: TE.getDefaultMinWage(2027),
+      contadorMensal: 350.00,
+      certificadoDigitalMensal: 20.00,
+      taxasPrefeituraMensal: 25.00,
+      conselhoPjMensal: 55.00,
+      outrosCustosPjMensal: 0.00,
+
+      // UI auxiliar
+      muniQuery: '',
+      muniDropdownOpen: false
+    };
+  }
+
+  var state = loadInitialState();
+
+  function loadInitialState() {
+    var base = defaultState();
+    try {
+      var raw = localStorage.getItem(STORAGE_STATE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          base = Object.assign(base, parsed);
+        }
+      }
+    } catch (e) {}
+
+    // Parâmetros compartilhados pela URL (?prof=...&mun=...&iss=...&fat=...&ano=...&inss=...)
+    try {
+      var sp = new URLSearchParams(window.location.search);
+      if (sp.has('prof')) base.professionId = sp.get('prof');
+      if (sp.has('ano')) {
+        var y = parseInt(sp.get('ano'), 10);
+        if (y >= 2026 && y <= 2033) {
+          base.ano = y;
+          base.salarioMinimo = TE.getDefaultMinWage(y);
+          base.tetoInss = TE.getDefaultInssCeiling(y);
+        }
+      }
+      if (sp.has('mun')) {
+        var m = MUNIS.getByIbge(sp.get('mun'));
+        if (m) {
+          base.municipioIbge = m.ibge;
+          base.issAliquotaPct = m.iss;
+        }
+      }
+      if (sp.has('iss')) {
+        var iss = parseFloat(sp.get('iss'));
+        if (isFinite(iss) && iss >= 0 && iss <= 5) base.issAliquotaPct = iss;
+      }
+      if (sp.has('fat')) {
+        var fat = parseFloat(sp.get('fat'));
+        if (isFinite(fat) && fat >= 0) {
+          base.faturamentoMensal = fat;
+          base.inputMode = 'faturamento';
+        }
+      }
+      if (sp.has('inss') && (sp.get('inss') === '1163' || sp.get('inss') === '1007')) {
+        base.inssCodigo = sp.get('inss');
+      }
+      if (sp.has('cont')) {
+        var cont = parseFloat(sp.get('cont'));
+        if (isFinite(cont) && cont >= 0) base.contadorMensal = cont;
+      }
+      if (sp.has('tab')) {
+        var t = sp.get('tab');
+        if (['calc', 'inss', 'consolidado', 'comparativo', 'regras'].indexOf(t) !== -1) {
+          base.activeTab = t;
+        }
+      }
+    } catch (e) {}
+
+    if (!Array.isArray(base.notes) || base.notes.length === 0) {
+      base.notes = defaultState().notes;
+    }
+    return base;
+  }
+
+  function persistState() {
+    try {
+      var copy = Object.assign({}, state);
+      copy.muniDropdownOpen = false;
+      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(copy));
+    } catch (e) {}
+  }
+
+  function loadSavedList() {
+    try {
+      var raw = localStorage.getItem(STORAGE_SAVED_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function persistSavedList(list) {
+    try {
+      localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  /* ---------- Formatters ---------- */
+  function fmtMoney(v) {
+    return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function fmtPct(v, dec) {
+    var d = dec === undefined ? 2 : dec;
+    return (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+  }
+
+  function esc(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg, kind) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast show ' + (kind || '');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+    }, 3200);
+  }
+
+  /* ---------- Snapshot Computado ---------- */
+  function computeSnapshot() {
+    var prof = PROFS.getById(state.professionId);
+    var muniObj = state.municipioIbge === 'custom' ? null : MUNIS.getByIbge(state.municipioIbge);
+    var municipioLabel = muniObj
+      ? (muniObj.nome + ' - ' + muniObj.uf + ' (IBGE ' + muniObj.ibge + ')')
+      : ((state.municipioCustomNome || 'Outro Município') + ' (Personalizado)');
+
+    var rateOpts = {
+      ano: state.ano,
+      modoRegraCbs: state.modoRegraCbs,
+      customCbsNominal: state.customCbsNominal,
+      customIbsUfNominal: state.customIbsUfNominal,
+      customIbsMunNominal: state.customIbsMunNominal,
+      reducaoCbsPct: prof.reducaoCbsPct,
+      reducaoIbsPct: prof.reducaoIbsPct,
+      issAliquotaPct: state.issAliquotaPct,
+      issModo: state.issModo,
+      issFixoMensal: state.issFixoMensal
+    };
+
+    var noteTotals;
+    var notesRows = [];
+    if (state.inputMode === 'notas') {
+      var coll = TE.calculateNotesCollection(state.notes, rateOpts);
+      notesRows = coll.rows;
+      noteTotals = coll.totals;
+    } else {
+      noteTotals = TE.calculateNoteTaxes(Object.assign({}, rateOpts, {
+        valorBruto: state.faturamentoMensal,
+        descontoIncondicional: state.descontoIncondicional,
+        issFixoValor: state.issFixoMensal
+      }));
+    }
+
+    var effectiveRevenue = noteTotals.valorServicoLiquido;
+
+    var inssCalc = TE.calculateInss({
+      ano: state.ano,
+      salarioMinimo: state.salarioMinimo,
+      tetoInss: state.tetoInss,
+      codigo: state.inssCodigo,
+      baseContribuicao20: state.inssBase20
+    });
+
+    var now = new Date();
+    var dueMonth = state.ano === now.getFullYear() ? now.getMonth() : 0;
+    var inssDue = TE.getInssDueDate(state.ano, dueMonth);
+
+    var compareParams = Object.assign({}, rateOpts, {
+      faturamentoMensal: effectiveRevenue,
+      noteTotals: noteTotals,
+      inssCalc: inssCalc,
+      salarioMinimo: state.salarioMinimo,
+      tetoInss: state.tetoInss,
+      inssCodigo: state.inssCodigo,
+      inssBase20: state.inssBase20,
+      incluirIrpf: state.incluirIrpf,
+      livroCaixaMensal: state.livroCaixaMensal,
+      dependentes: state.dependentes,
+      custosExtrasPfMensal: state.custosExtrasPfMensal,
+      sujeitoFatorR: prof.simplesNacional.sujeitoFatorR,
+      modoProLabore: state.modoProLabore,
+      proLaboreCustom: state.proLaboreCustom,
+      contadorMensal: state.contadorMensal,
+      certificadoDigitalMensal: state.certificadoDigitalMensal,
+      taxasPrefeituraMensal: state.taxasPrefeituraMensal,
+      conselhoPjMensal: state.conselhoPjMensal,
+      outrosCustosPjMensal: state.outrosCustosPjMensal
+    });
+
+    var comparison = TE.compareRegimes(compareParams);
+    var breakEven = TE.findBreakEvenAndCurve(compareParams);
+
+    return {
+      profession: prof,
+      muniObj: muniObj,
+      municipioLabel: municipioLabel,
+      inputMode: state.inputMode,
+      issModo: state.issModo,
+      issFixoMensal: state.issFixoMensal,
+      noteTotals: noteTotals,
+      notesRows: notesRows,
+      inssCalc: inssCalc,
+      inssDue: inssDue,
+      comparison: comparison,
+      breakEven: breakEven
+    };
+  }
+
+  /* ---------- Renderers ---------- */
+  function renderAll() {
+    var snap = computeSnapshot();
+    renderHeader(snap);
+    renderTabButtons();
+    renderCalcTab(snap);
+    renderInssTab(snap);
+    renderConsolidadoTab(snap);
+    renderComparativoTab(snap);
+    renderRegrasTab(snap);
+    renderBottomBar(snap);
+    updateSavedCount();
+    persistState();
+  }
+
+  function renderHeader(snap) {
+    var strip = document.getElementById('headerContextStrip');
+    if (!strip) return;
+    var r = snap.noteTotals.rates;
+    var issTxt = state.issModo === 'fixo'
+      ? ('ISS Fixo ' + fmtMoney(state.issFixoMensal))
+      : state.issModo === 'isento'
+        ? 'ISS Isento'
+        : ('ISS ' + fmtPct(r.issEfetivoPct));
+    strip.innerHTML =
+      '<span class="ctx-pill">' + snap.profession.icone + ' <strong>' + esc(snap.profession.nome) + '</strong> · -' + snap.profession.reducaoCbsPct + '%</span>' +
+      '<span class="ctx-pill">📍 ' + esc(snap.muniObj ? (snap.muniObj.nome + '/' + snap.muniObj.uf) : (state.municipioCustomNome || 'Personalizado')) + ' · <strong>' + issTxt + '</strong></span>' +
+      '<span class="ctx-pill">📅 Ano <strong>' + r.ano + '</strong> · CBS <strong>' + fmtPct(r.cbsAliqEfetiva) + '</strong> + IBS <strong>' + fmtPct(r.ibsAliqEfetiva) + '</strong></span>' +
+      '<span class="ctx-pill">🛡️ INSS Cód. <strong>' + snap.inssCalc.codigoSelecionado + '</strong> (' + fmtMoney(snap.inssCalc.selecionado.valorMensal) + ')</span>';
+  }
+
+  function renderTabButtons() {
+    var btns = document.querySelectorAll('.tab-btn');
+    btns.forEach(function (b) {
+      var active = b.getAttribute('data-tab') === state.activeTab;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    var panels = document.querySelectorAll('.tab-panel');
+    panels.forEach(function (p) {
+      p.classList.toggle('active', p.id === 'panel-' + state.activeTab);
+    });
+  }
+
+  function renderBottomBar(snap) {
+    var el = document.getElementById('bottomSummary');
+    if (!el) return;
+    var pf = snap.comparison.cnpjTecnico;
+    var totalNotasInss = TE.round2(snap.noteTotals.totalImpostosNota + snap.inssCalc.selecionado.valorMensal);
+    el.innerHTML =
+      '<div><div class="b-lbl">ISS + CBS + IBS + INSS</div><div class="b-val" style="color:var(--danger);">' + fmtMoney(totalNotasInss) + '</div></div>' +
+      '<div><div class="b-lbl">Líquido (CNPJ Técnico)</div><div class="b-val" style="color:var(--success-ink);">' + fmtMoney(pf.liquidoMensal) + '</div></div>';
+  }
+
+  /* ---------- ABA 1: CALCULADORA ---------- */
+  function renderCalcTab(snap) {
+    var panel = document.getElementById('panel-calc');
+    if (!panel) return;
+    var prof = snap.profession;
+    var nt = snap.noteTotals;
+    var r = nt.rates;
+
+    var profCardsHtml = PROFS.PROFESSIONS.map(function (p) {
+      var isAct = p.id === state.professionId;
+      return '<button type="button" class="prof-card' + (isAct ? ' active' : '') + '" data-action="select-prof" data-prof="' + p.id + '">' +
+        '<span class="prof-icon">' + p.icone + '</span>' +
+        '<span class="prof-name">' + esc(p.nome) + '</span>' +
+        '<span class="prof-meta">LC 116 ' + esc(p.lc116) + ' · NBS ' + esc(p.nbs) + '</span>' +
+        '<span class="prof-tag">' + esc(p.destaque) + '</span>' +
+      '</button>';
+    }).join('');
+
+    // Autocomplete de municípios
+    var filteredMunis = MUNIS.search(state.muniQuery, 14);
+    var dropdownItems = filteredMunis.map(function (m) {
+      return '<button type="button" class="muni-item" data-action="select-muni" data-ibge="' + m.ibge + '">' +
+        '<div><div class="m-name">' + esc(m.nome) + ' - ' + esc(m.uf) + '</div>' +
+        '<div class="m-ibge">IBGE ' + m.ibge + '</div></div>' +
+        '<span class="m-iss">ISS ' + fmtPct(m.iss) + '</span>' +
+      '</button>';
+    }).join('') +
+      '<button type="button" class="muni-item" data-action="select-muni" data-ibge="custom">' +
+        '<div><div class="m-name">✏️ Outro município (informar manualmente)</div>' +
+        '<div class="m-ibge">Defina a alíquota municipal entre 2% e 5%</div></div>' +
+        '<span class="m-iss">Manual</span>' +
+      '</button>';
+
+    var popularChips = MUNIS.POPULAR_IBGE.slice(0, 6).map(function (code) {
+      var m = MUNIS.getByIbge(code);
+      if (!m) return '';
+      return '<button type="button" class="chip' + (state.municipioIbge === m.ibge ? ' active' : '') + '" data-action="select-muni" data-ibge="' + m.ibge + '">' +
+        esc(m.nome) + ' (' + fmtPct(m.iss, 0) + ')</button>';
+    }).join('');
+
+    var muniObs = snap.muniObj
+      ? snap.muniObj.obs
+      : 'Município personalizado — confirme a alíquota do ISS (2% a 5%) no código tributário da sua prefeitura.';
+
+    // Entrada de faturamento ou notas destacadas
+    var revenueSectionHtml = '';
+    if (state.inputMode === 'faturamento') {
+      revenueSectionHtml =
+        '<div class="field-row stack-sm">' +
+          '<div class="field">' +
+            '<label for="inpFaturamento">Faturamento ou Valor da Nota (R$)</label>' +
+            '<div class="money-input"><span class="prefix">R$</span>' +
+              '<input id="inpFaturamento" type="number" step="0.01" min="0" inputmode="decimal" value="' + Number(state.faturamentoMensal).toFixed(2) + '">' +
+            '</div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label for="inpDesconto">Desconto Incondicional / Glosa (R$)</label>' +
+            '<div class="money-input"><span class="prefix">R$</span>' +
+              '<input id="inpDesconto" type="number" step="0.01" min="0" inputmode="decimal" value="' + Number(state.descontoIncondicional).toFixed(2) + '">' +
+            '</div>' +
+            '<div class="hint">Art. 130 par. único: valores glosados não integram a base.</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="chip-row">' +
+          [2500, 4500, 6000, 8500, 12000, 15000].map(function (v) {
+            return '<button type="button" class="chip' + (Number(state.faturamentoMensal) === v ? ' active' : '') + '" data-action="quick-fat" data-val="' + v + '">' + fmtMoney(v) + '</button>';
+          }).join('') +
+        '</div>';
+    } else {
+      var notesListHtml = snap.notesRows.map(function (row) {
+        return '<div class="note-card' + (row.incluida ? '' : ' excluded') + '">' +
+          '<div class="note-head">' +
+            '<div class="note-left">' +
+              '<input type="checkbox" data-action="toggle-note" data-id="' + esc(row.id) + '" ' + (row.incluida ? 'checked' : '') + ' title="Incluir ou retirar esta nota do total">' +
+              '<div>' +
+                '<div class="note-title">' + esc(row.descricao) + (row.incluida ? '' : ' <span class="badge amber">Fora do cálculo</span>') + '</div>' +
+                '<div style="font-size:11px;color:var(--ink-soft);">Bruto: <strong>' + fmtMoney(row.calc.valorBruto) + '</strong></div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn small danger-ghost" data-action="delete-note" data-id="' + esc(row.id) + '" title="Remover nota">🗑️</button>' +
+          '</div>' +
+          '<div class="note-stats">' +
+            '<div class="mini-stat"><div class="ml">ISS</div><div class="mv">' + fmtMoney(row.calc.issValor) + '</div></div>' +
+            '<div class="mini-stat"><div class="ml">Base pós-ISS</div><div class="mv">' + fmtMoney(row.calc.baseCalculo) + '</div></div>' +
+            '<div class="mini-stat"><div class="ml">CBS (' + fmtPct(r.cbsAliqEfetiva) + ')</div><div class="mv">' + fmtMoney(row.calc.cbsValor) + '</div></div>' +
+            '<div class="mini-stat"><div class="ml">IBS (' + fmtPct(r.ibsAliqEfetiva) + ')</div><div class="mv">' + fmtMoney(row.calc.ibsValor) + '</div></div>' +
+            '<div class="mini-stat tax"><div class="ml">Imp. Nota</div><div class="mv">' + fmtMoney(row.calc.totalImpostosNota) + '</div></div>' +
+            '<div class="mini-stat net"><div class="ml">Líquido</div><div class="mv">' + fmtMoney(row.calc.liquidoNota) + '</div></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      revenueSectionHtml =
+        '<div class="field-row stack-sm" style="margin-bottom:8px;">' +
+          '<div class="field" style="margin-bottom:0;">' +
+            '<label for="inpNewNoteDesc">Paciente / Cliente / Descrição da Nota</label>' +
+            '<input id="inpNewNoteDesc" type="text" placeholder="Ex.: Maria Silva · 4 sessões">' +
+          '</div>' +
+          '<div class="field" style="margin-bottom:0;">' +
+            '<label for="inpNewNoteVal">Valor da Nota (R$)</label>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<div class="money-input" style="flex:1;"><span class="prefix">R$</span>' +
+                '<input id="inpNewNoteVal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00">' +
+              '</div>' +
+              '<button type="button" id="btnAddNote" class="btn primary">+ Nota</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;font-size:12px;color:var(--ink-soft);">' +
+          '<span><strong>' + nt.quantidadeSelecionada + '</strong> de ' + nt.quantidadeTotal + ' nota(s) incluída(s)</span>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn small" data-action="notes-all" data-val="1">Todas</button>' +
+            '<button type="button" class="btn small" data-action="notes-all" data-val="0">Nenhuma</button>' +
+          '</div>' +
+        '</div>' +
+        (notesListHtml || '<div class="callout neutral">Adicione uma ou mais notas acima para ver o cálculo nota a nota (ISS, Base pós-ISS, CBS e IBS).</div>');
+    }
+
+    // Banner Nanoempreendedor
+    var nanoBanner = '';
+    if (nt.valorServicoLiquido > 0 && (nt.valorServicoLiquido * 12) <= TE.NANO_LIMIT_ANNUAL && r.ano <= 2028) {
+      nanoBanner = '<div class="callout success">' +
+        '<strong>🌿 Faixa de Nanoempreendedor (LC 214/2025 + Ato Conjunto RFB/CGIBS nº 6/2026):</strong> ' +
+        'Com faturamento mensal de <strong>' + fmtMoney(nt.valorServicoLiquido) + '</strong> (' + fmtMoney(nt.valorServicoLiquido * 12) + '/ano ≤ R$ 40.500/ano), ' +
+        'a pessoa física pode ser enquadrada como <strong>Nanoempreendedora</strong>, ficando <strong>dispensada de CBS, IBS e CNPJ Técnico até 31/12/2028</strong> (salvo opção voluntária). ' +
+        'Abaixo mostramos o cálculo caso você opte ou ultrapasse o limite.' +
+      '</div>';
+    }
+
+    var testYearBanner = r.schedule.isTestYear
+      ? '<div class="callout info"><strong>🧪 Ano-Teste 2026:</strong> Alíquotas oficiais do banco RTC da Receita Federal (0,90% CBS + 0,10% IBS UF). Conforme LC 214/2025, o recolhimento de 2026 é compensável ou dispensável se cumpridas as obrigações acessórias. Para o <strong>CNPJ Técnico</strong>, selecione <strong>2027</strong>.</div>'
+      : '';
+
+    var issDetailField = '';
+    if (state.issModo === 'percentual') {
+      issDetailField =
+        '<div class="field">' +
+          '<label for="inpIssAliq">Alíquota de ISS Municipal (%) — Editável</label>' +
+          '<div class="money-input suffix-mode">' +
+            '<input id="inpIssAliq" type="number" step="0.01" min="0" max="5" inputmode="decimal" value="' + Number(state.issAliquotaPct).toFixed(2) + '">' +
+            '<span class="suffix">%</span>' +
+          '</div>' +
+          '<div class="hint">' + esc(muniObs) + '</div>' +
+        '</div>';
+    } else if (state.issModo === 'fixo') {
+      issDetailField =
+        '<div class="field">' +
+          '<label for="inpIssFixo">ISS Fixo Mensal (Autônomo — Rateio Mensal da Guia Municipal)</label>' +
+          '<div class="money-input"><span class="prefix">R$</span>' +
+            '<input id="inpIssFixo" type="number" step="0.01" min="0" inputmode="decimal" value="' + Number(state.issFixoMensal).toFixed(2) + '">' +
+          '</div>' +
+          '<div class="hint">No ISS Fixo de autônomo, o valor não é destacado proporcionalmente em cada nota; portanto CBS e IBS incidem sobre o valor integral do serviço.</div>' +
+        '</div>';
+    } else {
+      issDetailField = '<div class="callout neutral" style="margin-bottom:0;">ISS definido como <strong>Isento / 0%</strong> para esta simulação.</div>';
+    }
+
+    panel.innerHTML =
+      '<div class="grid-2">' +
+        '<div>' +
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">1. Escolha sua Profissão</h2>' +
+              '<span class="badge green">cClassTrib ' + esc(prof.cClassTrib) + '</span>' +
+            '</div>' +
+            '<div class="prof-grid">' + profCardsHtml + '</div>' +
+            '<div class="callout neutral" style="margin-top:10px;margin-bottom:0;font-size:12px;">' +
+              '<strong>Enquadramento oficial RFB:</strong> ' + esc(prof.fundamentacaoLegal) + '<br>' +
+              '<span style="font-family:var(--font-mono);font-size:11px;">LC 116: ' + esc(prof.lc116) + ' · NBS: ' + esc(prof.nbs) + ' · CST: ' + esc(prof.cst) + ' · cClassTrib: ' + esc(prof.cClassTrib) + '</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">2. Faturamento ou Notas Destacadas</h2>' +
+              '<span class="badge neutral">Passo 2</span>' +
+            '</div>' +
+            '<div class="seg-group">' +
+              '<button type="button" class="seg-btn' + (state.inputMode === 'faturamento' ? ' active' : '') + '" data-action="set-input-mode" data-val="faturamento">💵 Faturamento / Nota Única</button>' +
+              '<button type="button" class="seg-btn' + (state.inputMode === 'notas' ? ' active' : '') + '" data-action="set-input-mode" data-val="notas">🧾 Notas Destacadas (Lista)</button>' +
+            '</div>' +
+            revenueSectionHtml +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">3. Município e ISS Municipal</h2>' +
+              '<span class="badge blue">126 municípios IBGE + Manual</span>' +
+            '</div>' +
+            '<div class="field muni-wrap">' +
+              '<label for="inpMuniSearch">Município onde o serviço é prestado</label>' +
+              '<input id="inpMuniSearch" type="text" autocomplete="off" placeholder="Digite a cidade, UF ou código IBGE..." value="' + esc(state.muniDropdownOpen ? state.muniQuery : (snap.muniObj ? (snap.muniObj.nome + ' - ' + snap.muniObj.uf) : (state.municipioCustomNome || ''))) + '">' +
+              '<div id="muniDropdown" class="muni-dropdown' + (state.muniDropdownOpen ? '' : ' hidden') + '">' + dropdownItems + '</div>' +
+              '<div class="chip-row">' + popularChips + '</div>' +
+            '</div>' +
+            (state.municipioIbge === 'custom'
+              ? '<div class="field"><label for="inpMuniCustomNome">Nome do Município</label><input id="inpMuniCustomNome" type="text" placeholder="Ex.: Pirassununga - SP" value="' + esc(state.municipioCustomNome) + '"></div>'
+              : '') +
+            '<div class="seg-group">' +
+              '<button type="button" class="seg-btn' + (state.issModo === 'percentual' ? ' active' : '') + '" data-action="set-iss-modo" data-val="percentual">% ISS na Nota</button>' +
+              '<button type="button" class="seg-btn' + (state.issModo === 'fixo' ? ' active' : '') + '" data-action="set-iss-modo" data-val="fixo">📌 ISS Fixo Autônomo</button>' +
+              '<button type="button" class="seg-btn' + (state.issModo === 'isento' ? ' active' : '') + '" data-action="set-iss-modo" data-val="isento">Isento (0%)</button>' +
+            '</div>' +
+            issDetailField +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">4. Ano da Reforma &amp; Regra CBS/IBS</h2>' +
+              '<span class="badge amber">' + r.ano + '</span>' +
+            '</div>' +
+            '<div class="field-row stack-sm">' +
+              '<div class="field">' +
+                '<label for="selAno">Ano de Apuração</label>' +
+                '<select id="selAno">' +
+                  [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033].map(function (y) {
+                    var s = TE.REFORM_SCHEDULE[y];
+                    return '<option value="' + y + '"' + (state.ano === y ? ' selected' : '') + '>' + y + ' — ' + esc(s.fase) + '</option>';
+                  }).join('') +
+                '</select>' +
+              '</div>' +
+              '<div class="field">' +
+                '<label for="selModoRegra">Base das Alíquotas CBS/IBS</label>' +
+                '<select id="selModoRegra">' +
+                  '<option value="oficial_sf61"' + (state.modoRegraCbs === 'oficial_sf61' ? ' selected' : '') + '>Oficial RFB · SF 61/2026 (CBS 10,4% + IBS 0,1%)</option>' +
+                  '<option value="cheia_105"' + (state.modoRegraCbs === 'cheia_105' ? ' selected' : '') + '>Sem redutor -0,1 p.p. (CBS 10,5% + IBS 0,1% · App Fisio)</option>' +
+                  '<option value="custom"' + (state.modoRegraCbs === 'custom' ? ' selected' : '') + '>Personalizar alíquotas nominais</option>' +
+                '</select>' +
+              '</div>' +
+            '</div>' +
+            (state.modoRegraCbs === 'custom'
+              ? '<div class="field-row" style="grid-template-columns:1fr 1fr 1fr;">' +
+                  '<div class="field"><label for="inpCustCbs">CBS Nominal (%)</label><input id="inpCustCbs" type="number" step="0.01" min="0" value="' + Number(state.customCbsNominal).toFixed(2) + '"></div>' +
+                  '<div class="field"><label for="inpCustIbsUf">IBS UF (%)</label><input id="inpCustIbsUf" type="number" step="0.01" min="0" value="' + Number(state.customIbsUfNominal).toFixed(2) + '"></div>' +
+                  '<div class="field"><label for="inpCustIbsMun">IBS Mun (%)</label><input id="inpCustIbsMun" type="number" step="0.01" min="0" value="' + Number(state.customIbsMunNominal).toFixed(2) + '"></div>' +
+                '</div>'
+              : '<div style="font-size:11.5px;color:var(--ink-soft);">' + esc(r.schedule.descricao) + '</div>') +
+          '</div>' +
+        '</div>' +
+
+        '<div>' +
+          nanoBanner +
+          testYearBanner +
+          '<div class="kpi-grid">' +
+            '<div class="kpi primary">' +
+              '<div class="kpi-lbl">Faturamento Base</div>' +
+              '<div class="kpi-val">' + fmtMoney(nt.valorServicoLiquido) + '</div>' +
+              '<div class="kpi-sub">' + (state.inputMode === 'notas' ? (nt.quantidadeSelecionada + ' nota(s) selecionada(s)') : 'Valor líquido de descontos') + '</div>' +
+            '</div>' +
+            '<div class="kpi red">' +
+              '<div class="kpi-lbl">Total ISS + CBS + IBS</div>' +
+              '<div class="kpi-val">' + fmtMoney(nt.totalImpostosNota) + '</div>' +
+              '<div class="kpi-sub">Carga s/ notas: <strong>' + fmtPct(nt.cargaEfetivaNotaPct) + '</strong></div>' +
+            '</div>' +
+            '<div class="kpi amber">' +
+              '<div class="kpi-lbl">Base CBS/IBS (pós-ISS)</div>' +
+              '<div class="kpi-val">' + fmtMoney(nt.baseCalculo) + '</div>' +
+              '<div class="kpi-sub">ISS excluído: ' + fmtMoney(nt.issDeduzivelNaBc) + '</div>' +
+            '</div>' +
+            '<div class="kpi green">' +
+              '<div class="kpi-lbl">Líquido das Notas</div>' +
+              '<div class="kpi-val">' + fmtMoney(nt.liquidoNota) + '</div>' +
+              '<div class="kpi-sub">Antes do INSS e IRPF</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card highlight-green">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">📋 Demonstrativo ISS, CBS e IBS</h2>' +
+              '<span class="badge green">ABNT NBR 5891 · HALF_EVEN</span>' +
+            '</div>' +
+            '<div class="table-wrap"><table class="tax-table">' +
+              '<thead><tr><th>Componente / Tributo</th><th class="num">Alíquota</th><th class="num">Valor (R$)</th></tr></thead>' +
+              '<tbody>' +
+                '<tr><td>Valor Bruto dos Serviços</td><td class="num">—</td><td class="num">' + fmtMoney(nt.valorBruto) + '</td></tr>' +
+                (nt.descontoIncondicional > 0
+                  ? '<tr><td>(&minus;) Desconto Incondicional / Glosa</td><td class="num">—</td><td class="num">&minus; ' + fmtMoney(nt.descontoIncondicional) + '</td></tr>'
+                  : '') +
+                '<tr><td>(&minus;) ISS Municipal (' + (state.issModo === 'fixo' ? 'Fixo' : (r.ano >= 2033 ? 'Extinto' : fmtPct(r.issEfetivoPct))) + ')</td><td class="num">' + (state.issModo === 'percentual' ? fmtPct(r.issEfetivoPct) : '—') + '</td><td class="num val-danger">&minus; ' + fmtMoney(nt.issValor) + '</td></tr>' +
+                '<tr class="sub-row"><td>(=) Base de Cálculo CBS e IBS (vBC pós-ISS)</td><td class="num">100%</td><td class="num">' + fmtMoney(nt.baseCalculo) + '</td></tr>' +
+                '<tr><td>(&minus;) CBS Federal (nominal ' + fmtPct(r.cbsNominal) + ' &minus; ' + r.reducaoCbsPct + '%)</td><td class="num">' + fmtPct(r.cbsAliqEfetiva) + '</td><td class="num val-danger">&minus; ' + fmtMoney(nt.cbsValor) + '</td></tr>' +
+                '<tr><td>(&minus;) IBS Estadual (nominal ' + fmtPct(r.ibsUfNominal) + ' &minus; ' + r.reducaoIbsPct + '%)</td><td class="num">' + fmtPct(r.ibsUfAliqEfetiva) + '</td><td class="num val-danger">&minus; ' + fmtMoney(nt.ibsUfValor) + '</td></tr>' +
+                '<tr><td>(&minus;) IBS Municipal (nominal ' + fmtPct(r.ibsMunNominal) + ' &minus; ' + r.reducaoIbsPct + '%)</td><td class="num">' + fmtPct(r.ibsMunAliqEfetiva) + '</td><td class="num val-danger">&minus; ' + fmtMoney(nt.ibsMunValor) + '</td></tr>' +
+                '<tr class="sub-row"><td>Subtotal CBS + IBS (IVA Dual)</td><td class="num">' + fmtPct(r.ivaAliqEfetivaTotal) + '</td><td class="num val-danger">' + fmtMoney(nt.totalCbsIbs) + '</td></tr>' +
+                '<tr class="total-row"><td>Total Impostos s/ Nota (ISS + CBS + IBS)</td><td class="num">' + fmtPct(nt.cargaEfetivaNotaPct) + '</td><td class="num">' + fmtMoney(nt.totalImpostosNota) + '</td></tr>' +
+                '<tr class="net-row"><td>Valor Líquido Pós-Notas</td><td class="num">' + fmtPct(Math.max(0, 100 - nt.cargaEfetivaNotaPct)) + '</td><td class="num">' + fmtMoney(nt.liquidoNota) + '</td></tr>' +
+              '</tbody>' +
+            '</table></div>' +
+
+            '<div class="callout success" style="margin-top:12px;margin-bottom:0;">' +
+              '<strong>✨ Benefícios fiscais já aplicados automaticamente:</strong><br>' +
+              '• <strong>Redução de ' + r.reducaoCbsPct + '% (Anexo III · Saúde):</strong> você economiza <strong>' + fmtMoney(nt.economiaReducaoSetorial) + '</strong> neste cálculo em relação à alíquota cheia (' + fmtMoney(TE.round2(nt.cbsSemReducao + nt.ibsSemReducao)) + ').<br>' +
+              '• <strong>Exclusão do ISS da base CBS/IBS (NfseService):</strong> você economiza mais <strong>' + fmtMoney(nt.economiaExclusaoIss) + '</strong> por não pagar imposto sobre imposto.' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">🔗 Próximos Passos</h2>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn" style="flex:1;" data-action="go-tab" data-tab="inss">🛡️ Configurar INSS (11% ou 20%)</button>' +
+              '<button type="button" class="btn primary" style="flex:1;" data-action="go-tab" data-tab="comparativo">⚖️ Ver CNPJ Técnico vs ME &rarr;</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ---------- ABA 2: INSS ---------- */
+  function renderInssTab(snap) {
+    var panel = document.getElementById('panel-inss');
+    if (!panel) return;
+    var inss = snap.inssCalc;
+    var due = snap.inssDue;
+
+    var dueNote = due.isWeekendShift
+      ? 'Vencimento dia 15 (' + due.br + ') prorrogado para <strong>' + due.effectiveBr + '</strong> (próximo dia útil).'
+      : 'Vencimento até o dia 15 do mês seguinte (<strong>' + due.br + '</strong>).';
+
+    panel.innerHTML =
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">🛡️ INSS Contribuinte Individual (Autônomo / CNPJ Técnico)</h2>' +
+          '<span class="badge blue">Ano ' + inss.ano + '</span>' +
+        '</div>' +
+        '<p class="card-sub">Escolha entre o <strong>Plano Simplificado (Código 1163 · 11%)</strong> ou o <strong>Plano Normal / Geral (Código 1007 · 20%)</strong>. O valor escolhido entra automaticamente no Consolidado e na comparação CNPJ Técnico vs ME.</p>' +
+
+        '<div class="field-row stack-sm">' +
+          '<div class="field">' +
+            '<label for="inpSalarioMinimo">Salário Mínimo Vigente (' + inss.ano + ')</label>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<div class="money-input" style="flex:1;"><span class="prefix">R$</span>' +
+                '<input id="inpSalarioMinimo" type="number" step="0.01" min="500" inputmode="decimal" value="' + Number(state.salarioMinimo).toFixed(2) + '">' +
+              '</div>' +
+              '<button type="button" id="btnFetchWage" class="btn small" ' + (wageLoading ? 'disabled' : '') + '>' + (wageLoading ? '⏳...' : '🔄 Buscar BCB') + '</button>' +
+            '</div>' +
+            '<div class="hint">' + esc(state.salarioMinimoFonte) + '</div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label for="inpTetoInss">Teto do INSS (' + inss.ano + ')</label>' +
+            '<div class="money-input"><span class="prefix">R$</span>' +
+              '<input id="inpTetoInss" type="number" step="0.01" min="1500" inputmode="decimal" value="' + Number(state.tetoInss).toFixed(2) + '">' +
+            '</div>' +
+            '<div class="hint">Teto oficial 2026: R$ 8.475,55 · Previsão 2027: ~R$ 8.930,00</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="inss-plan-grid">' +
+          '<div class="plan-card' + (inss.codigoSelecionado === '1163' ? ' active' : '') + '" data-action="select-inss" data-code="1163">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<span class="badge green">Código GPS 1163</span>' +
+              (inss.codigoSelecionado === '1163' ? '<span class="badge blue">✓ Selecionado</span>' : '<span class="badge neutral">Clique para escolher</span>') +
+            '</div>' +
+            '<div style="font-weight:800;font-size:15px;margin-top:8px;">Plano Simplificado · 11%</div>' +
+            '<div class="plan-price">' + fmtMoney(inss.plano1163.valorMensal) + ' <span style="font-size:12px;font-weight:600;color:var(--ink-soft);">/ mês</span></div>' +
+            '<div style="font-size:12px;color:var(--ink-soft);">Base fixa: 1 Salário Mínimo (' + fmtMoney(inss.plano1163.base) + ') · Anual: <strong>' + fmtMoney(inss.plano1163.valorAnual) + '</strong></div>' +
+            '<ul class="plan-list">' +
+              '<li><span>✅</span><span>Menor desembolso mensal para manter qualidade de segurado.</span></li>' +
+              '<li><span>✅</span><span>Cobre aposentadoria por idade (1 SM), auxílio-doença, salário-maternidade e pensão.</span></li>' +
+              '<li><span>⚠️</span><span>Benefício sempre limitado a <strong>1 salário mínimo</strong>.</span></li>' +
+              '<li><span>❌</span><span><strong>Não</strong> conta para aposentadoria por tempo de contribuição nem para levar tempo ao serviço público (CTC), salvo se complementar os 9% com juros.</span></li>' +
+            '</ul>' +
+          '</div>' +
+
+          '<div class="plan-card' + (inss.codigoSelecionado === '1007' ? ' active' : '') + '" data-action="select-inss" data-code="1007">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<span class="badge amber">Código GPS 1007</span>' +
+              (inss.codigoSelecionado === '1007' ? '<span class="badge blue">✓ Selecionado</span>' : '<span class="badge neutral">Clique para escolher</span>') +
+            '</div>' +
+            '<div style="font-weight:800;font-size:15px;margin-top:8px;">Plano Normal / Geral · 20%</div>' +
+            '<div class="plan-price">' + fmtMoney(inss.plano1007.valorMensal) + ' <span style="font-size:12px;font-weight:600;color:var(--ink-soft);">/ mês</span></div>' +
+            '<div style="font-size:12px;color:var(--ink-soft);">Base escolhida: <strong>' + fmtMoney(inss.plano1007.base) + '</strong> · Anual: <strong>' + fmtMoney(inss.plano1007.valorAnual) + '</strong></div>' +
+            '<ul class="plan-list">' +
+              '<li><span>✅</span><span>Permite contribuir sobre qualquer valor entre 1 SM e o Teto (' + fmtMoney(inss.tetoInss) + ').</span></li>' +
+              '<li><span>✅</span><span>Aposentadoria e benefícios calculados pela média dos salários (pode superar 1 SM).</span></li>' +
+              '<li><span>✅</span><span>Conta para regras de transição por tempo de contribuição e emissão de <strong>CTC</strong> (serviço público).</span></li>' +
+              '<li><span>✅</span><span>100% dedutível na base do IRPF / Carnê-Leão.</span></li>' +
+            '</ul>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="card" style="background:var(--surface-alt);margin-bottom:12px;">' +
+          '<div class="card-head" style="margin-bottom:8px;">' +
+            '<h3 class="card-title" style="font-size:14.5px;">🎛️ Salário de Contribuição para o Código 1007 (20%)</h3>' +
+            '<span class="badge neutral">Entre ' + fmtMoney(inss.salarioMinimo) + ' e ' + fmtMoney(inss.tetoInss) + '</span>' +
+          '</div>' +
+          '<div class="field-row stack-sm" style="align-items:center;">' +
+            '<div class="field" style="margin-bottom:0;">' +
+              '<label for="inpInssBase20">Base de Contribuição (R$)</label>' +
+              '<div class="money-input"><span class="prefix">R$</span>' +
+                '<input id="inpInssBase20" type="number" step="10" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" inputmode="decimal" value="' + Number(inss.plano1007.base).toFixed(2) + '">' +
+              '</div>' +
+            '</div>' +
+            '<div class="field" style="margin-bottom:0;">' +
+              '<label>Guia Cód. 1007 (20% sobre a base)</label>' +
+              '<div style="font-family:var(--font-mono);font-size:20px;font-weight:800;color:var(--primary);">' + fmtMoney(inss.plano1007.valorMensal) + ' <span style="font-size:12px;color:var(--ink-soft);">/mês</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<input id="rngInssBase20" type="range" style="margin-top:10px;" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" step="10" value="' + inss.plano1007.base + '">' +
+          '<div class="chip-row">' +
+            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.salarioMinimo + '">1 SM (' + fmtMoney(inss.salarioMinimo) + ')</button>' +
+            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 2)) + '">2 SM</button>' +
+            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 3)) + '">3 SM</button>' +
+            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, Math.max(inss.salarioMinimo, snap.noteTotals.valorServicoLiquido))) + '">Meu Faturamento</button>' +
+            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="callout info" style="margin-bottom:0;">' +
+          '<strong>📅 Regra de Pagamento:</strong> ' + dueNote + ' A guia GPS/Carnê (ou emissão pelo portal Meu INSS / SAL) usa o código <strong>' + inss.codigoSelecionado + '</strong>. ' +
+          'Diferença entre os dois planos na sua simulação atual: <strong>' + fmtMoney(inss.diferencaMensal) + '/mês</strong> (' + fmtMoney(inss.diferencaAnual) + '/ano).' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">📖 Diferenças Detalhadas: Cód. 1163 (11%) vs Cód. 1007 (20%)</h2>' +
+        '</div>' +
+        '<div class="table-wrap"><table class="tax-table">' +
+          '<thead><tr><th>Critério Previdenciário</th><th>Cód. 1163 (Simplificado · 11%)</th><th>Cód. 1007 (Normal · 20%)</th></tr></thead>' +
+          '<tbody>' +
+            '<tr><td>Base de cálculo permitida</td><td>Exclusivamente 1 Salário Mínimo</td><td>Livre entre 1 SM e o Teto (' + fmtMoney(inss.tetoInss) + ')</td></tr>' +
+            '<tr><td>Valor mensal na simulação</td><td class="val-success">' + fmtMoney(inss.plano1163.valorMensal) + '</td><td>' + fmtMoney(inss.plano1007.valorMensal) + '</td></tr>' +
+            '<tr><td>Aposentadoria por Idade</td><td>Sim (sempre 1 Salário Mínimo)</td><td>Sim (média dos salários de contribuição)</td></tr>' +
+            '<tr><td>Tempo de Contribuição / Transição</td><td class="val-danger">Não conta (exige complementar +9%)</td><td class="val-success">Sim, conta integralmente</td></tr>' +
+            '<tr><td>CTC (levar tempo p/ concurso público)</td><td class="val-danger">Não permite sem complementação</td><td class="val-success">Sim, permite averbação no RPPS</td></tr>' +
+            '<tr><td>Auxílio-Doença, Maternidade e Pensão</td><td>Sim (valor de 1 Salário Mínimo)</td><td>Sim (proporcional à média contribuída)</td></tr>' +
+            '<tr><td>Dedução no IRPF (Carnê-Leão)</td><td>Sim, 100% dedutível</td><td>Sim, 100% dedutível</td></tr>' +
+            '<tr><td>Estratégia comum de profissionais</td><td>Quem prefere investir a diferença por conta própria (ex.: Tesouro Renda+)</td><td>Quem busca benefício acima de 1 SM ou precisa averbar tempo</td></tr>' +
+          '</tbody>' +
+        '</table></div>' +
+      '</div>';
+  }
+
+  /* ---------- ABA 3: CONSOLIDADO ---------- */
+  function renderConsolidadoTab(snap) {
+    var panel = document.getElementById('panel-consolidado');
+    if (!panel) return;
+    var nt = snap.noteTotals;
+    var r = nt.rates;
+    var pf = snap.comparison.cnpjTecnico;
+    var fat = nt.valorServicoLiquido;
+
+    function pctOfFat(val) {
+      return fat > 0 ? Math.max(0, Math.min(100, (val / fat) * 100)) : 0;
+    }
+
+    var segLiq = pctOfFat(pf.liquidoMensal);
+    var segIss = pctOfFat(pf.iss);
+    var segCbsIbs = pctOfFat(pf.totalCbsIbs);
+    var segInss = pctOfFat(pf.inss);
+    var segIrpf = pctOfFat(pf.irpf);
+
+    panel.innerHTML =
+      '<div class="kpi-grid cols-4">' +
+        '<div class="kpi primary">' +
+          '<div class="kpi-lbl">Faturamento Mensal</div>' +
+          '<div class="kpi-val">' + fmtMoney(fat) + '</div>' +
+          '<div class="kpi-sub">Anual: ' + fmtMoney(fat * 12) + '</div>' +
+        '</div>' +
+        '<div class="kpi red">' +
+          '<div class="kpi-lbl">Total de Impostos</div>' +
+          '<div class="kpi-val">' + fmtMoney(pf.totalTributos) + '</div>' +
+          '<div class="kpi-sub">Carga efetiva: <strong>' + fmtPct(pf.cargaTotalPct) + '</strong></div>' +
+        '</div>' +
+        '<div class="kpi amber">' +
+          '<div class="kpi-lbl">ISS + CBS + IBS</div>' +
+          '<div class="kpi-val">' + fmtMoney(nt.totalImpostosNota) + '</div>' +
+          '<div class="kpi-sub">+ INSS ' + fmtMoney(pf.inss) + '</div>' +
+        '</div>' +
+        '<div class="kpi green">' +
+          '<div class="kpi-lbl">Líquido no Bolso</div>' +
+          '<div class="kpi-val">' + fmtMoney(pf.liquidoMensal) + '</div>' +
+          '<div class="kpi-sub">Anual: ' + fmtMoney(pf.liquidoAnual) + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="grid-2">' +
+        '<div class="card">' +
+          '<div class="card-head">' +
+            '<h2 class="card-title">📊 Resumo Consolidado · CNPJ Técnico (PF)</h2>' +
+            '<span class="badge neutral">Mensal &amp; Anual</span>' +
+          '</div>' +
+          '<div class="table-wrap"><table class="tax-table">' +
+            '<thead><tr><th>Item</th><th class="num">Mensal</th><th class="num">Anual (×12)</th></tr></thead>' +
+            '<tbody>' +
+              '<tr><td><strong>Faturamento Bruto (Líquido de Glosas)</strong></td><td class="num"><strong>' + fmtMoney(fat) + '</strong></td><td class="num"><strong>' + fmtMoney(fat * 12) + '</strong></td></tr>' +
+              '<tr><td>(&minus;) ISS Municipal (' + (state.issModo === 'fixo' ? 'Fixo' : fmtPct(r.issEfetivoPct)) + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.iss * 12) + '</td></tr>' +
+              '<tr><td>Base de Cálculo CBS/IBS (pós-ISS)</td><td class="num">' + fmtMoney(nt.baseCalculo) + '</td><td class="num">' + fmtMoney(nt.baseCalculo * 12) + '</td></tr>' +
+              '<tr><td>(&minus;) CBS (' + fmtPct(r.cbsAliqEfetiva) + ' s/ base pós-ISS)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.cbs * 12) + '</td></tr>' +
+              '<tr><td>(&minus;) IBS (' + fmtPct(r.ibsAliqEfetiva) + ' = UF + Mun)</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.ibs * 12) + '</td></tr>' +
+              '<tr><td>(&minus;) INSS Contribuinte Individual (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.inss * 12) + '</td></tr>' +
+              '<tr><td>(&minus;) IRPF / Carnê-Leão ' + (state.incluirIrpf ? '(Lei 15.270/2025)' : '(desativado)') + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.irpf * 12) + '</td></tr>' +
+              (pf.custosExtras > 0 ? '<tr><td>(&minus;) Outros custos operacionais PF</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras) + '</td><td class="num val-danger">&minus; ' + fmtMoney(pf.custosExtras * 12) + '</td></tr>' : '') +
+              '<tr class="total-row"><td>Total Geral de Tributos &amp; Custos</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td><td class="num">' + fmtMoney(pf.custoTotalAnual) + '</td></tr>' +
+              '<tr class="net-row"><td>Resultado Líquido Final</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td><td class="num">' + fmtMoney(pf.liquidoAnual) + '</td></tr>' +
+            '</tbody>' +
+          '</table></div>' +
+
+          '<div style="margin-top:14px;">' +
+            '<div style="font-size:12px;font-weight:700;color:var(--ink);">Para onde vai cada real faturado:</div>' +
+            '<div class="stack-bar">' +
+              '<div class="stack-seg" style="width:' + segLiq.toFixed(1) + '%;background:#15803D;" title="Líquido"></div>' +
+              '<div class="stack-seg" style="width:' + segIss.toFixed(1) + '%;background:#D97706;" title="ISS"></div>' +
+              '<div class="stack-seg" style="width:' + segCbsIbs.toFixed(1) + '%;background:#DC2626;" title="CBS+IBS"></div>' +
+              '<div class="stack-seg" style="width:' + segInss.toFixed(1) + '%;background:#2563EB;" title="INSS"></div>' +
+              '<div class="stack-seg" style="width:' + segIrpf.toFixed(1) + '%;background:#7C3AED;" title="IRPF"></div>' +
+            '</div>' +
+            '<div class="legend-row">' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#15803D;"></span>Líquido (' + fmtPct(segLiq, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#D97706;"></span>ISS (' + fmtPct(segIss, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#DC2626;"></span>CBS+IBS (' + fmtPct(segCbsIbs, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>INSS (' + fmtPct(segInss, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#7C3AED;"></span>IRPF (' + fmtPct(segIrpf, 1) + ')</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div>' +
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">🧾 Ajuste de IRPF / Carnê-Leão (PF)</h2>' +
+              '<span class="badge green">Lei 15.270/2025</span>' +
+            '</div>' +
+            '<p class="card-sub">No CNPJ Técnico o profissional continua Pessoa Física no Imposto de Renda. A partir de 2026, há isenção até <strong>R$ 5.000/mês</strong> e redução gradual até <strong>R$ 7.350/mês</strong>.</p>' +
+            '<label class="toggle-row">' +
+              '<span><strong>Incluir IRPF (Carnê-Leão) no Consolidado e no Comparativo</strong></span>' +
+              '<input id="chkIncluirIrpf" type="checkbox" ' + (state.incluirIrpf ? 'checked' : '') + '>' +
+            '</label>' +
+            '<div class="field-row stack-sm">' +
+              '<div class="field">' +
+                '<label for="inpLivroCaixa">Despesas Dedutíveis (Livro-Caixa / mês)</label>' +
+                '<div class="money-input"><span class="prefix">R$</span>' +
+                  '<input id="inpLivroCaixa" type="number" step="10" min="0" inputmode="decimal" value="' + Number(state.livroCaixaMensal).toFixed(2) + '">' +
+                '</div>' +
+                '<div class="hint">Aluguel consultório, água, luz, materiais, conselho, etc.</div>' +
+              '</div>' +
+              '<div class="field">' +
+                '<label for="inpDependentes">Dependentes no IRPF</label>' +
+                '<input id="inpDependentes" type="number" step="1" min="0" max="15" value="' + Number(state.dependentes) + '">' +
+                '<div class="hint">R$ 189,59 por dependente/mês</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="callout neutral" style="margin-bottom:0;font-size:12px;">' +
+              '<strong>Apuração IRPF atual:</strong> ' + esc(pf.irpfDetalhes.faixaLei15270) + '<br>' +
+              'Rendimento pós Livro-Caixa: <strong>' + fmtMoney(pf.irpfDetalhes.rendimentoAposLivroCaixa) + '</strong> · ' +
+              'Dedução (' + (pf.irpfDetalhes.usaSimplificado ? 'Desconto Simplificado' : 'INSS + Dependentes') + '): <strong>' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong> · ' +
+              'IRPF Devido: <strong>' + fmtMoney(pf.irpfDetalhes.impostoDevido) + '</strong>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card highlight-amber">' +
+            '<div class="card-head">' +
+              '<h2 class="card-title">🏛️ Espelho Técnico NFS-e Nacional (RFB)</h2>' +
+              '<span class="badge amber">Conferência RTC</span>' +
+            '</div>' +
+            '<div style="font-family:var(--font-mono);font-size:12px;line-height:1.75;color:var(--ink);">' +
+              '<div>cTribNac (LC 116): <strong>' + esc(snap.profession.lc116) + '</strong></div>' +
+              '<div>cNBS: <strong>' + esc(snap.profession.nbs) + '</strong> (' + esc(snap.profession.nbsDescricao) + ')</div>' +
+              '<div>CST / cClassTrib: <strong>' + esc(snap.profession.cst) + ' / ' + esc(snap.profession.cClassTrib) + '</strong> (Redução ' + r.reducaoCbsPct + '%)</div>' +
+              '<div>vBC (Base pós-ISS): <strong>' + fmtMoney(nt.baseCalculo) + '</strong></div>' +
+              '<div>pCBS / pAliqEfetCBS: <strong>' + fmtPct(r.cbsNominal) + ' &rarr; ' + fmtPct(r.cbsAliqEfetiva) + '</strong> (vCBS = ' + fmtMoney(nt.cbsValor) + ')</div>' +
+              '<div>pIBSUF / pIBSMun: <strong>' + fmtPct(r.ibsUfAliqEfetiva) + ' + ' + fmtPct(r.ibsMunAliqEfetiva) + '</strong> (vIBS = ' + fmtMoney(nt.ibsValor) + ')</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ---------- ABA 4: COMPARATIVO CNPJ TÉCNICO vs ME ---------- */
+  function renderComparativoTab(snap) {
+    var panel = document.getElementById('panel-comparativo');
+    if (!panel) return;
+    var cmp = snap.comparison;
+    var pf = cmp.cnpjTecnico;
+    var me = cmp.me;
+    var be = snap.breakEven;
+    var prof = snap.profession;
+
+    var verdictClass = cmp.vencedor === 'me' ? ' me-wins' : '';
+    var verdictHeadline = cmp.vencedor === 'me'
+      ? 'Migrar para ME (Simples Nacional) compensa mais!'
+      : cmp.vencedor === 'cnpj_tecnico'
+        ? 'Manter o CNPJ Técnico (PF) compensa mais neste faturamento!'
+        : 'Empate técnico entre CNPJ Técnico e ME nesta faixa!';
+
+    var verdictSub = cmp.vencedor === 'me'
+      ? 'Mesmo pagando contador, e-CNPJ, taxas e INSS sobre pró-labore, a ME (Anexo ' + me.anexo + ') deixa mais dinheiro líquido no seu bolso.'
+      : cmp.vencedor === 'cnpj_tecnico'
+        ? 'Os custos fixos da ME (contador + taxas + conselho PJ) pesam mais do que os tributos do CNPJ Técnico neste faturamento.'
+        : 'A diferença mensal é inferior a R$ 1,00. Avalie fatores qualitativos como emissão de nota para planos/empresas e crescimento previsto.';
+
+    var breakEvenText = be.breakEvenMonthly
+      ? 'A partir de <strong>' + fmtMoney(be.breakEvenMonthly) + '/mês</strong>, migrar para ME passa a ser mais vantajoso.'
+      : 'Com os custos fixos informados, o CNPJ Técnico permanece mais barato em toda a curva até R$ 30.000/mês.';
+
+    var maxCurveCost = 1;
+    be.curve.forEach(function (c) {
+      if (c.custoPf > maxCurveCost) maxCurveCost = c.custoPf;
+      if (c.custoMe > maxCurveCost) maxCurveCost = c.custoMe;
+    });
+
+    var curveRowsHtml = be.curve.map(function (c) {
+      var wPf = Math.max(4, (c.custoPf / maxCurveCost) * 100);
+      var wMe = Math.max(4, (c.custoMe / maxCurveCost) * 100);
+      var badge = c.vencedor === 'me'
+        ? '<span class="badge blue">ME</span>'
+        : '<span class="badge green">PF</span>';
+      return '<div class="curve-row">' +
+        '<div style="font-family:var(--font-mono);font-weight:700;">' + fmtMoney(c.faturamento).replace(',00', '') + '</div>' +
+        '<div class="curve-bars">' +
+          '<div class="curve-bar-track" title="CNPJ Técnico: ' + fmtMoney(c.custoPf) + ' (' + fmtPct(c.cargaPfPct) + ')"><div class="curve-bar-fill pf" style="width:' + wPf.toFixed(1) + '%;"></div></div>' +
+          '<div class="curve-bar-track" title="ME Simples: ' + fmtMoney(c.custoMe) + ' (' + fmtPct(c.cargaMePct) + ')"><div class="curve-bar-fill me" style="width:' + wMe.toFixed(1) + '%;"></div></div>' +
+        '</div>' +
+        '<div style="text-align:right;">' + badge + '</div>' +
+      '</div>';
+    }).join('');
+
+    panel.innerHTML =
+      '<div class="verdict-banner' + verdictClass + '">' +
+        '<div class="verdict-kicker">Veredito Comparativo · Faturamento ' + fmtMoney(cmp.faturamentoMensal) + '/mês (' + esc(prof.nome) + ')</div>' +
+        '<div class="verdict-title">' + verdictHeadline + '</div>' +
+        '<div style="font-size:13px;opacity:0.94;">' + verdictSub + '</div>' +
+        '<div class="verdict-metrics">' +
+          '<div>Economia Mensal: <strong>' + fmtMoney(cmp.economiaMensal) + '</strong></div>' +
+          '<div>Economia Anual: <strong>' + fmtMoney(cmp.economiaAnual) + '</strong></div>' +
+          '<div>Ponto de Equilíbrio: <strong>' + (be.breakEvenMonthly ? fmtMoney(be.breakEvenMonthly) + '/mês' : 'Acima de R$ 30 mil') + '</strong></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="grid-2 equal">' +
+        '<div class="card' + (cmp.vencedor === 'cnpj_tecnico' ? ' highlight-green' : '') + '">' +
+          '<div class="card-head">' +
+            '<h2 class="card-title">👤 CNPJ Técnico (Pessoa Física)</h2>' +
+            (cmp.vencedor === 'cnpj_tecnico' ? '<span class="badge green">🏆 Mais Econômico</span>' : '<span class="badge neutral">PF · PFAE</span>') +
+          '</div>' +
+          '<div class="table-wrap"><table class="tax-table">' +
+            '<tbody>' +
+              '<tr><td>ISS Municipal</td><td class="num val-danger">' + fmtMoney(pf.iss) + '</td></tr>' +
+              '<tr><td>CBS + IBS (Saúde -60%)</td><td class="num val-danger">' + fmtMoney(pf.totalCbsIbs) + '</td></tr>' +
+              '<tr><td>INSS Autônomo (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">' + fmtMoney(pf.inss) + '</td></tr>' +
+              '<tr><td>IRPF / Carnê-Leão ' + (cmp.incluirIrpf ? '' : '(desligado)') + '</td><td class="num val-danger">' + fmtMoney(pf.irpf) + '</td></tr>' +
+              '<tr><td>Outros custos PF (e-CPF, etc.)</td><td class="num">' + fmtMoney(pf.custosExtras) + '</td></tr>' +
+              '<tr class="total-row"><td>Custo Total Mensal PF (' + fmtPct(pf.cargaTotalPct) + ')</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td></tr>' +
+              '<tr class="net-row"><td>Líquido Mensal no Bolso</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td></tr>' +
+              '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(pf.liquidoAnual) + '</strong></td></tr>' +
+            '</tbody>' +
+          '</table></div>' +
+        '</div>' +
+
+        '<div class="card' + (cmp.vencedor === 'me' ? ' highlight-green' : '') + '">' +
+          '<div class="card-head">' +
+            '<h2 class="card-title">🏢 ME (Simples Nacional · Anexo ' + me.anexo + ')</h2>' +
+            (cmp.vencedor === 'me' ? '<span class="badge blue">🏆 Mais Econômico</span>' : '<span class="badge neutral">PJ · Simples</span>') +
+          '</div>' +
+          '<div class="table-wrap"><table class="tax-table">' +
+            '<tbody>' +
+              '<tr><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ')</td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
+              '<tr><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.proLabore) + ')</td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
+              '<tr><td>IRRF s/ Pró-labore (Lei 15.270/2025)</td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
+              '<tr><td>Honorários do Contador</td><td class="num val-danger">' + fmtMoney(me.custosFixos.contadorMensal) + '</td></tr>' +
+              '<tr><td>e-CNPJ + Alvará/Taxas + Conselho PJ + Extras</td><td class="num val-danger">' + fmtMoney(TE.round2(me.custosFixos.total - me.custosFixos.contadorMensal)) + '</td></tr>' +
+              '<tr class="total-row"><td>Custo Total Mensal ME (' + fmtPct(me.cargaTotalMePct) + ')</td><td class="num">' + fmtMoney(me.custoTotalMeMensal) + '</td></tr>' +
+              '<tr class="net-row"><td>Líquido Mensal (Pró-labore + Lucro Isento)</td><td class="num">' + fmtMoney(me.liquidoMeMensal) + '</td></tr>' +
+              '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(me.liquidoMeAnual) + '</strong></td></tr>' +
+            '</tbody>' +
+          '</table></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="grid-2">' +
+        '<div class="card">' +
+          '<div class="card-head">' +
+            '<h2 class="card-title">⚙️ Personalize Todos os Custos da ME</h2>' +
+            '<span class="badge amber">Valores médios editáveis</span>' +
+          '</div>' +
+          '<div class="callout info" style="font-size:12px;">' +
+            '<strong>📌 Regra do Simples para ' + esc(prof.nome) + ':</strong> ' + esc(prof.simplesNacional.notaFatorR) +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="inpContador">Honorários de Contabilidade (ME) — Valor mensal (R$)</label>' +
+            '<div class="money-input"><span class="prefix">R$</span>' +
+              '<input id="inpContador" type="number" step="10" min="0" inputmode="decimal" value="' + Number(state.contadorMensal).toFixed(2) + '">' +
+            '</div>' +
+            '<div class="chip-row">' +
+              '<button type="button" class="chip' + (Number(state.contadorMensal) === 199 ? ' active' : '') + '" data-action="quick-contador" data-val="199">Contabilidade Online (R$ 199)</button>' +
+              '<button type="button" class="chip' + (Number(state.contadorMensal) === 350 ? ' active' : '') + '" data-action="quick-contador" data-val="350">Média Mercado (R$ 350)</button>' +
+              '<button type="button" class="chip' + (Number(state.contadorMensal) === 550 ? ' active' : '') + '" data-action="quick-contador" data-val="550">Escritório Tradicional (R$ 550)</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="field-row stack-sm">' +
+            '<div class="field">' +
+              '<label for="inpCertificado">Certificado Digital e-CNPJ A1 (mensal)</label>' +
+              '<div class="money-input"><span class="prefix">R$</span>' +
+                '<input id="inpCertificado" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.certificadoDigitalMensal).toFixed(2) + '">' +
+              '</div>' +
+              '<div class="hint">Média ~R$ 240/ano = R$ 20/mês</div>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="inpTaxasPref">Alvará / TFE / Taxas Prefeitura (mensal)</label>' +
+              '<div class="money-input"><span class="prefix">R$</span>' +
+                '<input id="inpTaxasPref" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.taxasPrefeituraMensal).toFixed(2) + '">' +
+              '</div>' +
+              '<div class="hint">Rateio anual ~R$ 300/ano = R$ 25/mês</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="field-row stack-sm">' +
+            '<div class="field">' +
+              '<label for="inpConselhoPj">Anuidade Conselho PJ (' + esc(prof.conselho) + ' PJ / mês)</label>' +
+              '<div class="money-input"><span class="prefix">R$</span>' +
+                '<input id="inpConselhoPj" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.conselhoPjMensal).toFixed(2) + '">' +
+              '</div>' +
+              '<div class="hint">Anuidade PJ adicional ~R$ 660/ano = R$ 55/mês</div>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="inpOutrosPj">Conta PJ / Sistema / Outros (mensal)</label>' +
+              '<div class="money-input"><span class="prefix">R$</span>' +
+                '<input id="inpOutrosPj" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.outrosCustosPjMensal).toFixed(2) + '">' +
+              '</div>' +
+              '<div class="hint">Ex.: tarifa bancária, software emissor</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="field-row stack-sm">' +
+            '<div class="field">' +
+              '<label for="selModoProLabore">Estratégia de Pró-labore (ME)</label>' +
+              '<select id="selModoProLabore">' +
+                '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (Anexo III automático · ' + (prof.simplesNacional.sujeitoFatorR ? '28% Fator R' : '1 Salário Mínimo') + ')</option>' +
+                '<option value="salario_minimo"' + (state.modoProLabore === 'salario_minimo' ? ' selected' : '') + '>1 Salário Mínimo fixo (' + fmtMoney(state.salarioMinimo) + ')</option>' +
+                '<option value="custom"' + (state.modoProLabore === 'custom' ? ' selected' : '') + '>Informar Pró-labore manualmente</option>' +
+              '</select>' +
+            '</div>' +
+            (state.modoProLabore === 'custom'
+              ? '<div class="field"><label for="inpProLaboreCustom">Pró-labore Mensal (R$)</label><div class="money-input"><span class="prefix">R$</span><input id="inpProLaboreCustom" type="number" step="50" min="' + state.salarioMinimo + '" value="' + Number(state.proLaboreCustom).toFixed(2) + '"></div></div>'
+              : '<div class="field"><label for="inpCustosExtrasPf">Custos Extras na PF (opcional)</label><div class="money-input"><span class="prefix">R$</span><input id="inpCustosExtrasPf" type="number" step="5" min="0" value="' + Number(state.custosExtrasPfMensal).toFixed(2) + '"></div></div>') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="card-head">' +
+            '<h2 class="card-title">📈 Curva de Ponto de Equilíbrio (PF vs ME)</h2>' +
+            '<span class="badge neutral">R$ 2,5k a R$ 20k/mês</span>' +
+          '</div>' +
+          '<p class="card-sub">' + breakEvenText + '</p>' +
+          '<div class="legend-row" style="margin-bottom:12px;">' +
+            '<span class="legend-item"><span class="legend-dot" style="background:#15803D;"></span>Custo Total CNPJ Técnico (PF)</span>' +
+            '<span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>Custo Total ME (Simples + Contador + Taxas)</span>' +
+          '</div>' +
+          curveRowsHtml +
+          '<div class="callout neutral" style="margin-top:12px;margin-bottom:0;font-size:12px;">' +
+            '<strong>Atenção ao IRPF:</strong> ' +
+            (state.incluirIrpf
+              ? 'O comparativo acima <strong>inclui o IRPF/Carnê-Leão</strong> na PF (com Livro-Caixa de ' + fmtMoney(state.livroCaixaMensal) + ' e isenção Lei 15.270 até R$ 5.000). Você pode ajustar ou desativar na aba <strong>Consolidado</strong>.'
+              : 'O IRPF está <strong>desativado</strong> no momento. Ative-o na aba <strong>Consolidado</strong> para incluir o impacto do Carnê-Leão na comparação PF vs ME.') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ---------- ABA 5: REGRAS & AUDITORIA RECEITA FEDERAL ---------- */
+  function renderRegrasTab(snap) {
+    var panel = document.getElementById('panel-regras');
+    if (!panel) return;
+    var prof = snap.profession;
+
+    var scheduleRows = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033].map(function (y) {
+      var r = TE.resolveRates({ ano: y, reducaoCbsPct: prof.reducaoCbsPct, reducaoIbsPct: prof.reducaoIbsPct, issAliquotaPct: state.issAliquotaPct });
+      return '<tr' + (y === state.ano ? ' class="sub-row"' : '') + '>' +
+        '<td><strong>' + y + '</strong></td>' +
+        '<td class="num">' + fmtPct(r.issEfetivoPct) + ' (' + Math.round(r.issFator * 100) + '%)</td>' +
+        '<td class="num">' + fmtPct(r.cbsNominal) + ' &rarr; <strong>' + fmtPct(r.cbsAliqEfetiva) + '</strong></td>' +
+        '<td class="num">' + fmtPct(r.ibsNominalTotal) + ' &rarr; <strong>' + fmtPct(r.ibsAliqEfetiva) + '</strong></td>' +
+        '<td class="num"><strong>' + fmtPct(r.ivaAliqEfetivaTotal) + '</strong></td>' +
+      '</tr>';
+    }).join('');
+
+    var roadmapHtml = PROFS.ROADMAP_PROFESSIONS.map(function (item) {
+      return '<tr><td>' + esc(item.nome) + '</td><td><strong>' + esc(item.reducao) + '</strong></td></tr>';
+    }).join('');
+
+    panel.innerHTML =
+      '<div class="card highlight-green">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">🔍 Auditoria vs Repositórios Oficiais da Receita Federal &amp; App Fisio</h2>' +
+          '<span class="badge green">Verificado</span>' +
+        '</div>' +
+        '<div style="font-size:13px;line-height:1.6;color:var(--ink);">' +
+          '<p style="margin-top:0;">Este motor foi conferido diretamente contra os repositórios oficiais <code>calculadora-rtc-regime-regular (v1.7.3)</code> e <code>calculadora-rtc-simples-nacional (v1.0.2)</code> da Receita Federal / Serpro:</p>' +
+          '<ul style="padding-left:18px;margin:8px 0;">' +
+            '<li><strong>Exclusão do ISS da Base de Cálculo (Confirmada ✅):</strong> Em <code>NfseService.java</code> (linhas 78–87), o ISS municipal não integra a base de cálculo de CBS e IBS de 2026 até 2032: <code>vBC = ValorServiço &minus; DescontoIncondicional &minus; ISS</code>. Exatamente como fazíamos no app Fisio!</li>' +
+            '<li><strong>Redução de 60% para as 3 Profissões (Confirmada ✅):</strong> Na tabela oficial <code>CLASSIF_NBS_INDOP_LC</code> e <code>NBS_APLICAVEL</code> do banco RTC da Receita Federal, <strong>Fisioterapeuta</strong> (LC 116 4.08 · NBS <code>123019200</code>), <strong>Terapeuta Ocupacional</strong> (LC 116 4.08 · NBS <code>123019900</code>) e <strong>Psicólogo(a)</strong> (LC 116 4.16 · NBS <code>123019800</code>) enquadram-se no <strong>Anexo III · Saúde Humana</strong> (<code>CST 200</code>, <code>cClassTrib 200029</code>, Art. 130 LC 214/2025) com <strong>60% de redução</strong> (pagam 40% da alíquota padrão).</li>' +
+            '<li><strong>Revisão Técnica Importante (4,16% vs 4,20% em 2027–2028 ⚠️):</strong> O Senado Federal (Resolução nº 61/2026) fixou a alíquota de referência da CBS em <strong>10,50%</strong>. Porém, pelo <strong>Art. 347 da LC 214/2025</strong>, em 2027 e 2028 a CBS sofre <strong>redução de &minus;0,10 p.p.</strong> para compensar o IBS-teste de 0,10%, ficando em <strong>10,40%</strong> nominal.<br>' +
+            '&rarr; Aplicando 60% de redução: <strong>CBS efetiva = 4,16%</strong> + <strong>IBS efetivo = 0,04%</strong> (0,02% UF + 0,02% Mun) = <strong>4,20% total</strong>.<br>' +
+            '&rarr; No app Fisio da Scarlet, usamos 4,20% de CBS (40% de 10,50% sem o redutor de &minus;0,10 p.p.) + 0,04% de IBS = <strong>4,24%</strong> (diferença conservadora de R$ 0,40 a cada R$ 1.000). Aqui deixamos o <strong>padrão oficial 4,16% + 0,04% = 4,20%</strong> como default e permitimos alternar para 4,24% no seletor da Aba 1!</li>' +
+            '<li><strong>Política Numérica Oficial (ADR003 · ArredondamentoUtils.java):</strong> Arredondamento <code>HALF_EVEN</code> (ABNT NBR 5891), com 4 casas decimais na alíquota efetiva publicada e 2 casas decimais no valor fiscal de cada nota.</li>' +
+          '</ul>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">📅 Cronograma da Transição Tributária (2026–2033)</h2>' +
+          '<span class="badge blue">' + esc(prof.nome) + ' (-' + prof.reducaoCbsPct + '%)</span>' +
+        '</div>' +
+        '<div class="table-wrap"><table class="tax-table">' +
+          '<thead><tr><th>Ano</th><th class="num">ISS Vigente</th><th class="num">CBS (Nom &rarr; Efet)</th><th class="num">IBS (Nom &rarr; Efet)</th><th class="num">Total IVA Efetivo</th></tr></thead>' +
+          '<tbody>' + scheduleRows + '</tbody>' +
+        '</table></div>' +
+        '<div style="font-size:11.5px;color:var(--ink-soft);margin-top:8px;">* Para 2029–2033 utiliza-se estimativa de referência plena do IBS (17,70% = 11,80% UF + 5,90% Mun) sujeita à fixação futura pelo Senado Federal.</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">🚀 Próximas Profissões (Expansão Planejada)</h2>' +
+          '<span class="badge neutral">Arquitetura pronta</span>' +
+        '</div>' +
+        '<div class="table-wrap"><table class="tax-table">' +
+          '<thead><tr><th>Grupo Profissional</th><th>Regra LC 214/2025 (Base RFB)</th></tr></thead>' +
+          '<tbody>' + roadmapHtml + '</tbody>' +
+        '</table></div>' +
+      '</div>';
+  }
+
+  /* ---------- Salvar / Carregar Simulações ---------- */
+  function updateSavedCount() {
+    var badge = document.getElementById('savedCountBadge');
+    if (badge) badge.textContent = String(loadSavedList().length);
+  }
+
+  function openSavedModal(focusSaveForm) {
+    var backdrop = document.getElementById('savedModalBackdrop');
+    var body = document.getElementById('savedModalBody');
+    if (!backdrop || !body) return;
+
+    var snap = computeSnapshot();
+    var list = loadSavedList();
+    var defaultName = snap.profession.nomeCurto + ' · ' + fmtMoney(snap.noteTotals.valorServicoLiquido) + ' (' + snap.noteTotals.rates.ano + ')';
+
+    var listHtml = list.length === 0
+      ? '<div class="callout neutral">Nenhuma simulação salva ainda neste dispositivo. Use o formulário acima para guardar suas simulações.</div>'
+      : list.map(function (s) {
+          return '<div class="sim-item">' +
+            '<div class="sim-item-head">' +
+              '<div>' +
+                '<div style="font-weight:800;font-size:13.5px;">' + esc(s.name) + '</div>' +
+                '<div style="font-size:11.5px;color:var(--ink-soft);">' + esc(s.summary) + '</div>' +
+                '<div style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;">Salvo em ' + esc(s.savedAtBr) + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+                '<button type="button" class="btn small primary" data-action="load-sim" data-id="' + esc(s.id) + '">Abrir</button>' +
+                '<button type="button" class="btn small danger-ghost" data-action="del-sim" data-id="' + esc(s.id) + '">🗑️</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+    body.innerHTML =
+      '<div class="card" style="background:var(--primary-soft);border-color:#A7D4C3;margin-bottom:14px;">' +
+        '<div class="field" style="margin-bottom:8px;">' +
+          '<label for="inpSaveSimName">Nome desta simulação</label>' +
+          '<input id="inpSaveSimName" type="text" value="' + esc(defaultName) + '">' +
+        '</div>' +
+        '<button type="button" id="btnConfirmSaveSim" class="btn primary" style="width:100%;">💾 Salvar Simulação Atual</button>' +
+      '</div>' +
+      '<div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:8px;">HISTÓRICO LOCAL (' + list.length + ')</div>' +
+      listHtml;
+
+    backdrop.classList.remove('hidden');
+    if (focusSaveForm) {
+      var inp = document.getElementById('inpSaveSimName');
+      if (inp) { inp.focus(); inp.select(); }
+    }
+  }
+
+  function closeSavedModal() {
+    var backdrop = document.getElementById('savedModalBackdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+
+  function saveCurrentSimulation() {
+    var inp = document.getElementById('inpSaveSimName');
+    var name = inp ? String(inp.value || '').trim() : '';
+    var snap = computeSnapshot();
+    if (!name) {
+      name = snap.profession.nomeCurto + ' · ' + fmtMoney(snap.noteTotals.valorServicoLiquido);
+    }
+    var list = loadSavedList();
+    var verdictShort = snap.comparison.vencedor === 'me' ? 'ME vence' : 'CNPJ Técnico vence';
+    var entry = {
+      id: 'sim_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      name: name,
+      savedAtBr: new Date().toLocaleString('pt-BR'),
+      summary: snap.profession.nome + ' · ' + (snap.muniObj ? snap.muniObj.nome : (state.municipioCustomNome || 'Manual')) +
+        ' · Fat. ' + fmtMoney(snap.noteTotals.valorServicoLiquido) +
+        ' · Imp. Notas ' + fmtMoney(snap.noteTotals.totalImpostosNota) +
+        ' · ' + verdictShort,
+      stateSnapshot: JSON.parse(JSON.stringify(state))
+    };
+    list.unshift(entry);
+    if (list.length > 40) list = list.slice(0, 40);
+    persistSavedList(list);
+    updateSavedCount();
+    openSavedModal(false);
+    showToast('Simulação "' + name + '" salva com sucesso!', 'ok');
+  }
+
+  function loadSimulationById(id) {
+    var list = loadSavedList();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id && list[i].stateSnapshot) {
+        state = Object.assign(defaultState(), list[i].stateSnapshot);
+        closeSavedModal();
+        renderAll();
+        showToast('Simulação carregada: ' + list[i].name, 'ok');
+        return;
+      }
+    }
+  }
+
+  function deleteSimulationById(id) {
+    var list = loadSavedList().filter(function (s) { return s.id !== id; });
+    persistSavedList(list);
+    updateSavedCount();
+    openSavedModal(false);
+    showToast('Simulação removida.', 'info');
+  }
+
+  /* ---------- Compartilhar ---------- */
+  function buildShareUrl() {
+    var baseUrl = window.location.origin && window.location.origin !== 'null'
+      ? (window.location.origin + window.location.pathname)
+      : 'https://matheusdochapeu-hub.github.io/Calculadora_CBS_IBS/';
+    var params = new URLSearchParams();
+    params.set('prof', state.professionId);
+    params.set('ano', String(state.ano));
+    if (state.municipioIbge && state.municipioIbge !== 'custom') params.set('mun', state.municipioIbge);
+    params.set('iss', String(state.issAliquotaPct));
+    var snap = computeSnapshot();
+    params.set('fat', String(snap.noteTotals.valorServicoLiquido));
+    params.set('inss', state.inssCodigo);
+    params.set('cont', String(state.contadorMensal));
+    return baseUrl + '?' + params.toString();
+  }
+
+  function buildWhatsappSummary(snap) {
+    var nt = snap.noteTotals;
+    var r = nt.rates;
+    var cmp = snap.comparison;
+    var verdict = cmp.vencedor === 'me'
+      ? 'Migrar para ME economiza ' + fmtMoney(cmp.economiaMensal) + '/mês'
+      : 'Manter CNPJ Técnico economiza ' + fmtMoney(cmp.economiaMensal) + '/mês';
+    return '🧮 *Simulação Calculadora CBS & IBS (' + r.ano + ')*\n' +
+      '• Profissão: ' + snap.profession.nome + ' (Anexo III · -60%)\n' +
+      '• Município: ' + (snap.muniObj ? (snap.muniObj.nome + '/' + snap.muniObj.uf) : (state.municipioCustomNome || 'Personalizado')) + '\n' +
+      '• Faturamento: ' + fmtMoney(nt.valorServicoLiquido) + '\n' +
+      '• ISS: ' + fmtMoney(nt.issValor) + ' | Base pós-ISS: ' + fmtMoney(nt.baseCalculo) + '\n' +
+      '• CBS (' + fmtPct(r.cbsAliqEfetiva) + '): ' + fmtMoney(nt.cbsValor) + ' | IBS (' + fmtPct(r.ibsAliqEfetiva) + '): ' + fmtMoney(nt.ibsValor) + '\n' +
+      '• INSS (Cód. ' + snap.inssCalc.codigoSelecionado + '): ' + fmtMoney(snap.inssCalc.selecionado.valorMensal) + '\n' +
+      '• Comparativo PF vs ME: ' + verdict + '\n' +
+      '🔗 Abrir simulação: ' + buildShareUrl();
+  }
+
+  function openShareModal() {
+    var backdrop = document.getElementById('shareModalBackdrop');
+    var body = document.getElementById('shareModalBody');
+    if (!backdrop || !body) return;
+    var snap = computeSnapshot();
+    var url = buildShareUrl();
+    var summary = buildWhatsappSummary(snap);
+
+    body.innerHTML =
+      '<p class="card-sub">Compartilhe este PWA ou envie esta simulação pronta com todos os parâmetros preenchidos:</p>' +
+      '<div class="field">' +
+        '<label>Link direto desta simulação</label>' +
+        '<input id="inpShareUrl" type="text" readonly value="' + esc(url) + '">' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+        '<button type="button" id="btnCopyShareUrl" class="btn primary" style="flex:1;">📋 Copiar Link</button>' +
+        '<button type="button" id="btnCopySummary" class="btn" style="flex:1;">💬 Copiar Resumo WhatsApp</button>' +
+      '</div>' +
+      (navigator.share ? '<button type="button" id="btnNativeShare" class="btn" style="width:100%;margin-bottom:10px;">📤 Compartilhar pelo Dispositivo</button>' : '') +
+      '<div class="callout neutral" style="margin-bottom:0;font-size:11.5px;white-space:pre-line;">' + esc(summary) + '</div>';
+
+    backdrop.classList.remove('hidden');
+  }
+
+  function closeShareModal() {
+    var backdrop = document.getElementById('shareModalBackdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+
+  /* ---------- Motor Automático do Salário Mínimo (BCB SGS 1619 + IPEA) ---------- */
+  async function fetchOfficialMinimumWage() {
+    if (wageLoading) return;
+    wageLoading = true;
+    renderInssTab(computeSnapshot());
+
+    var targetY = Number(state.ano) || 2027;
+    var found = null;
+    var fonte = '';
+
+    try {
+      var bcbUrl = 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.1619/dados?formato=json&dataInicial=01/01/' + targetY + '&dataFinal=31/12/' + targetY;
+      var res = await fetch(bcbUrl);
+      if (res.ok) {
+        var rows = await res.json();
+        if (Array.isArray(rows) && rows.length) {
+          for (var i = rows.length - 1; i >= 0; i--) {
+            var val = parseFloat(String(rows[i].valor || '').replace(',', '.'));
+            if (isFinite(val) && val > 500) {
+              found = { valor: TE.round2(val), dataRef: rows[i].data };
+              fonte = 'Banco Central (SGS 1619) · Ref. ' + rows[i].data;
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (!found) {
+      try {
+        var ipeaUrl = "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='MTE12_SALMIN12')?$filter=year(VALDATA)%20eq%20" + targetY + "&$orderby=VALDATA%20desc&$top=1";
+        var res2 = await fetch(ipeaUrl);
+        if (res2.ok) {
+          var p2 = await res2.json();
+          if (p2 && Array.isArray(p2.value) && p2.value.length) {
+            var v2 = parseFloat(p2.value[0].VALVALOR);
+            if (isFinite(v2) && v2 > 500) {
+              found = { valor: TE.round2(v2), dataRef: String(p2.value[0].VALDATA).split('T')[0] };
+              fonte = 'IPEA Data (MTE) · Ref. ' + found.dataRef;
+            }
+          }
+        }
+      } catch (e2) {}
+    }
+
+    wageLoading = false;
+    if (found) {
+      state.salarioMinimo = found.valor;
+      state.salarioMinimoFonte = fonte;
+      if (state.inssBase20 < found.valor) state.inssBase20 = found.valor;
+      renderAll();
+      showToast('Salário mínimo ' + targetY + ' atualizado: ' + fmtMoney(found.valor), 'ok');
+    } else {
+      renderInssTab(computeSnapshot());
+      showToast('Valor oficial de ' + targetY + ' ainda não publicado nas APIs. Mantendo ' + fmtMoney(state.salarioMinimo) + ' (editável).', 'info');
+    }
+  }
+
+  /* ---------- PDF ---------- */
+  function triggerPdfExport() {
+    var snap = computeSnapshot();
+    var res = window.CalcPdfExport.exportReportPdf(snap);
+    if (res && res.mode === 'jspdf') {
+      showToast('Relatório PDF baixado com sucesso!', 'ok');
+    } else if (res && res.mode === 'print') {
+      showToast('Abrindo visualização de impressão / Salvar como PDF...', 'info');
+    } else {
+      showToast('Não foi possível gerar o PDF neste navegador.', 'info');
+    }
+  }
+
+  /* ---------- Event Delegation ---------- */
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.activeTab = btn.getAttribute('data-tab');
+        renderTabButtons();
+        persistState();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+      });
+    });
+
+    // Header & Bottom buttons
+    document.getElementById('btnOpenSaved').addEventListener('click', function () { openSavedModal(false); });
+    document.getElementById('btnSaveBottom').addEventListener('click', function () { openSavedModal(true); });
+    document.getElementById('btnPdfTop').addEventListener('click', triggerPdfExport);
+    document.getElementById('btnPdfBottom').addEventListener('click', triggerPdfExport);
+    document.getElementById('btnShareTop').addEventListener('click', openShareModal);
+    document.getElementById('btnCloseSavedModal').addEventListener('click', closeSavedModal);
+    document.getElementById('btnCloseShareModal').addEventListener('click', closeShareModal);
+
+    document.getElementById('savedModalBackdrop').addEventListener('click', function (e) {
+      if (e.target.id === 'savedModalBackdrop') closeSavedModal();
+    });
+    document.getElementById('shareModalBackdrop').addEventListener('click', function (e) {
+      if (e.target.id === 'shareModalBackdrop') closeShareModal();
+    });
+
+    // Global delegated clicks
+    document.addEventListener('click', function (e) {
+      var target = e.target.closest('[data-action], #btnAddNote, #btnFetchWage, #btnConfirmSaveSim, #btnCopyShareUrl, #btnCopySummary, #btnNativeShare');
+      if (!target) {
+        // Fecha dropdown de município ao clicar fora
+        if (state.muniDropdownOpen && !e.target.closest('.muni-wrap')) {
+          state.muniDropdownOpen = false;
+          var dd = document.getElementById('muniDropdown');
+          if (dd) dd.classList.add('hidden');
+        }
+        return;
+      }
+
+      if (target.id === 'btnAddNote') {
+        var dEl = document.getElementById('inpNewNoteDesc');
+        var vEl = document.getElementById('inpNewNoteVal');
+        var desc = dEl ? String(dEl.value || '').trim() : '';
+        var val = vEl ? parseFloat(vEl.value) : 0;
+        if (!isFinite(val) || val <= 0) {
+          showToast('Informe um valor maior que zero para a nota.', 'info');
+          if (vEl) vEl.focus();
+          return;
+        }
+        state.notes.push({
+          id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          descricao: desc || ('Nota #' + (state.notes.length + 1)),
+          valor: TE.round2(val),
+          desconto: 0,
+          incluida: true
+        });
+        renderAll();
+        showToast('Nota adicionada ao cálculo!', 'ok');
+        return;
+      }
+
+      if (target.id === 'btnFetchWage') {
+        fetchOfficialMinimumWage();
+        return;
+      }
+
+      if (target.id === 'btnConfirmSaveSim') {
+        saveCurrentSimulation();
+        return;
+      }
+
+      if (target.id === 'btnCopyShareUrl') {
+        var url = buildShareUrl();
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(url).then(function () { showToast('Link copiado!', 'ok'); });
+        }
+        return;
+      }
+
+      if (target.id === 'btnCopySummary') {
+        var txt = buildWhatsappSummary(computeSnapshot());
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(txt).then(function () { showToast('Resumo copiado para colar no WhatsApp!', 'ok'); });
+        }
+        return;
+      }
+
+      if (target.id === 'btnNativeShare' && navigator.share) {
+        navigator.share({
+          title: 'Calculadora CBS & IBS',
+          text: buildWhatsappSummary(computeSnapshot()),
+          url: buildShareUrl()
+        }).catch(function () {});
+        return;
+      }
+
+      var action = target.getAttribute('data-action');
+      if (action === 'select-prof') {
+        state.professionId = target.getAttribute('data-prof');
+        var p = PROFS.getById(state.professionId);
+        state.conselhoPjMensal = p.custoConselhoPjMensalRef;
+        renderAll();
+      } else if (action === 'set-input-mode') {
+        state.inputMode = target.getAttribute('data-val');
+        renderAll();
+      } else if (action === 'quick-fat') {
+        state.faturamentoMensal = parseFloat(target.getAttribute('data-val')) || 0;
+        renderAll();
+      } else if (action === 'select-muni') {
+        var code = target.getAttribute('data-ibge');
+        state.municipioIbge = code;
+        state.muniDropdownOpen = false;
+        state.muniQuery = '';
+        if (code !== 'custom') {
+          var m = MUNIS.getByIbge(code);
+          if (m) state.issAliquotaPct = m.iss;
+        }
+        renderAll();
+      } else if (action === 'set-iss-modo') {
+        state.issModo = target.getAttribute('data-val');
+        renderAll();
+      } else if (action === 'delete-note') {
+        var idDel = target.getAttribute('data-id');
+        state.notes = state.notes.filter(function (n) { return n.id !== idDel; });
+        renderAll();
+      } else if (action === 'notes-all') {
+        var inc = target.getAttribute('data-val') === '1';
+        state.notes.forEach(function (n) { n.incluida = inc; });
+        renderAll();
+      } else if (action === 'select-inss') {
+        state.inssCodigo = target.getAttribute('data-code');
+        renderAll();
+      } else if (action === 'quick-inss-base') {
+        state.inssBase20 = parseFloat(target.getAttribute('data-val')) || state.salarioMinimo;
+        state.inssCodigo = '1007';
+        renderAll();
+      } else if (action === 'quick-contador') {
+        state.contadorMensal = parseFloat(target.getAttribute('data-val')) || 0;
+        renderAll();
+      } else if (action === 'go-tab') {
+        state.activeTab = target.getAttribute('data-tab');
+        renderTabButtons();
+        persistState();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+      } else if (action === 'load-sim') {
+        loadSimulationById(target.getAttribute('data-id'));
+      } else if (action === 'del-sim') {
+        deleteSimulationById(target.getAttribute('data-id'));
+      }
+    });
+
+    // Inputs & Selects (live update preserving focus when needed)
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t) return;
+      if (t.getAttribute('data-action') === 'toggle-note') {
+        var id = t.getAttribute('data-id');
+        state.notes.forEach(function (n) {
+          if (n.id === id) n.incluida = !!t.checked;
+        });
+        renderAll();
+        return;
+      }
+      if (t.id === 'selAno') {
+        state.ano = parseInt(t.value, 10) || 2027;
+        state.salarioMinimo = TE.getDefaultMinWage(state.ano);
+        state.salarioMinimoFonte = 'Referência ' + state.ano + ' · editável';
+        state.tetoInss = TE.getDefaultInssCeiling(state.ano);
+        if (state.inssBase20 < state.salarioMinimo) state.inssBase20 = state.salarioMinimo;
+        if (state.inssBase20 > state.tetoInss) state.inssBase20 = state.tetoInss;
+        renderAll();
+      } else if (t.id === 'selModoRegra') {
+        state.modoRegraCbs = t.value;
+        renderAll();
+      } else if (t.id === 'selModoProLabore') {
+        state.modoProLabore = t.value;
+        renderAll();
+      } else if (t.id === 'chkIncluirIrpf') {
+        state.incluirIrpf = !!t.checked;
+        renderAll();
+      } else if (t.id === 'inpFaturamento') {
+        state.faturamentoMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpDesconto') {
+        state.descontoIncondicional = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpIssAliq') {
+        state.issAliquotaPct = Math.max(0, Math.min(5, parseFloat(t.value) || 0));
+        renderAll();
+      } else if (t.id === 'inpIssFixo') {
+        state.issFixoMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpMuniCustomNome') {
+        state.municipioCustomNome = String(t.value || '').trim();
+        renderAll();
+      } else if (t.id === 'inpCustCbs') {
+        state.customCbsNominal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpCustIbsUf') {
+        state.customIbsUfNominal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpCustIbsMun') {
+        state.customIbsMunNominal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpSalarioMinimo') {
+        state.salarioMinimo = Math.max(500, parseFloat(t.value) || TE.getDefaultMinWage(state.ano));
+        state.salarioMinimoFonte = 'Ajustado manualmente';
+        if (state.inssBase20 < state.salarioMinimo) state.inssBase20 = state.salarioMinimo;
+        renderAll();
+      } else if (t.id === 'inpTetoInss') {
+        state.tetoInss = Math.max(state.salarioMinimo, parseFloat(t.value) || TE.getDefaultInssCeiling(state.ano));
+        if (state.inssBase20 > state.tetoInss) state.inssBase20 = state.tetoInss;
+        renderAll();
+      } else if (t.id === 'inpInssBase20') {
+        state.inssBase20 = Math.max(state.salarioMinimo, Math.min(state.tetoInss, parseFloat(t.value) || state.salarioMinimo));
+        state.inssCodigo = '1007';
+        renderAll();
+      } else if (t.id === 'inpLivroCaixa') {
+        state.livroCaixaMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpDependentes') {
+        state.dependentes = Math.max(0, parseInt(t.value, 10) || 0);
+        renderAll();
+      } else if (t.id === 'inpContador') {
+        state.contadorMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpCertificado') {
+        state.certificadoDigitalMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpTaxasPref') {
+        state.taxasPrefeituraMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpConselhoPj') {
+        state.conselhoPjMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpOutrosPj') {
+        state.outrosCustosPjMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      } else if (t.id === 'inpProLaboreCustom') {
+        state.proLaboreCustom = Math.max(state.salarioMinimo, parseFloat(t.value) || state.salarioMinimo);
+        renderAll();
+      } else if (t.id === 'inpCustosExtrasPf') {
+        state.custosExtrasPfMensal = Math.max(0, parseFloat(t.value) || 0);
+        renderAll();
+      }
+    });
+
+    // Live input para busca de município e slider INSS
+    document.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t) return;
+      if (t.id === 'inpMuniSearch') {
+        state.muniQuery = t.value;
+        state.muniDropdownOpen = true;
+        var dd = document.getElementById('muniDropdown');
+        if (dd) {
+          var list = MUNIS.search(state.muniQuery, 14);
+          dd.innerHTML = list.map(function (m) {
+            return '<button type="button" class="muni-item" data-action="select-muni" data-ibge="' + m.ibge + '">' +
+              '<div><div class="m-name">' + esc(m.nome) + ' - ' + esc(m.uf) + '</div>' +
+              '<div class="m-ibge">IBGE ' + m.ibge + '</div></div>' +
+              '<span class="m-iss">ISS ' + fmtPct(m.iss) + '</span>' +
+            '</button>';
+          }).join('') +
+            '<button type="button" class="muni-item" data-action="select-muni" data-ibge="custom">' +
+              '<div><div class="m-name">✏️ Outro município (informar manualmente)</div>' +
+              '<div class="m-ibge">Defina a alíquota municipal entre 2% e 5%</div></div>' +
+              '<span class="m-iss">Manual</span>' +
+            '</button>';
+          dd.classList.remove('hidden');
+        }
+      } else if (t.id === 'rngInssBase20') {
+        state.inssBase20 = parseFloat(t.value) || state.salarioMinimo;
+        state.inssCodigo = '1007';
+        renderAll();
+      }
+    });
+
+    document.addEventListener('focusin', function (e) {
+      if (e.target && e.target.id === 'inpMuniSearch') {
+        state.muniDropdownOpen = true;
+        state.muniQuery = '';
+        e.target.select();
+        var dd = document.getElementById('muniDropdown');
+        if (dd) dd.classList.remove('hidden');
+      }
+    });
+  }
+
+  /* ---------- PWA Registration & Install Prompt ---------- */
+  function initPwa() {
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    }
+
+    var installBtn = document.getElementById('btnInstallPwa');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', function () {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') {
+            showToast('App instalado na sua tela inicial!', 'ok');
+          }
+          deferredInstallPrompt = null;
+          installBtn.classList.add('hidden');
+        });
+      });
+    }
+  }
+
+  /* ---------- Boot ---------- */
+  document.addEventListener('DOMContentLoaded', function () {
+    bindEvents();
+    renderAll();
+    initPwa();
+  });
+})();

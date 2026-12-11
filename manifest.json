@@ -1,0 +1,33 @@
+{
+  "name": "Calculadora CBS & IBS · Profissionais Liberais",
+  "short_name": "Calc CBS/IBS",
+  "description": "Calculadora oficial da Reforma Tributária (LC 214/2025) para profissionais liberais: ISS municipal, CBS, IBS, INSS (1163 vs 1007), IRPF e comparativo CNPJ Técnico vs ME.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F7F5",
+  "theme_color": "#0F4C3A",
+  "lang": "pt-BR",
+  "categories": ["finance", "business", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
