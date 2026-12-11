@@ -48,7 +48,7 @@
       // INSS Contribuinte Individual
       inssCodigo: '1163', // '1163' | '1007'
       salarioMinimo: TE.getDefaultMinWage(2027),
-      salarioMinimoFonte: 'Previsão 2027 (PLOA/INPC) · editável',
+      salarioMinimoFonte: 'Previsão 2027 (PLOA/INPC)',
       tetoInss: TE.getDefaultInssCeiling(2027),
       inssBase20: TE.getDefaultMinWage(2027),
 
@@ -724,23 +724,21 @@
         '</div>' +
         '<p class="card-sub">Escolha entre o <strong>Plano Simplificado (Cód. 1163 · 11%)</strong> e o <strong>Plano Normal (Cód. 1007 · 20%)</strong>. O valor selecionado atualiza o Consolidado e o Comparativo automaticamente.</p>' +
 
-        '<div class="field-row stack-sm">' +
-          '<div class="field">' +
-            '<label for="inpSalarioMinimo">Salário Mínimo Vigente (' + inss.ano + ')</label>' +
-            '<div style="display:flex;gap:6px;">' +
-              '<div class="money-input" style="flex:1;"><span class="prefix">R$</span>' +
-                '<input id="inpSalarioMinimo" type="number" step="0.01" min="500" inputmode="decimal" value="' + Number(state.salarioMinimo).toFixed(2) + '">' +
-              '</div>' +
-              '<button type="button" id="btnFetchWage" class="btn small" ' + (wageLoading ? 'disabled' : '') + '>' + (wageLoading ? '⏳...' : '🔄 Buscar BCB') + '</button>' +
+        '<div class="inss-ref-grid">' +
+          '<div class="inss-ref-box">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="inss-ref-lbl">Salário Mínimo Vigente (' + inss.ano + ')</div>' +
+              '<div class="inss-ref-val">' + fmtMoney(state.salarioMinimo) + '</div>' +
+              '<div class="inss-ref-sub">' + esc(state.salarioMinimoFonte) + '</div>' +
             '</div>' +
-            '<div class="hint">' + esc(state.salarioMinimoFonte) + '</div>' +
+            '<button type="button" id="btnFetchWage" class="btn small" ' + (wageLoading ? 'disabled' : '') + '>' + (wageLoading ? '⏳...' : '🔄 Buscar BCB') + '</button>' +
           '</div>' +
-          '<div class="field">' +
-            '<label for="inpTetoInss">Teto do INSS (' + inss.ano + ')</label>' +
-            '<div class="money-input"><span class="prefix">R$</span>' +
-              '<input id="inpTetoInss" type="number" step="0.01" min="1500" inputmode="decimal" value="' + Number(state.tetoInss).toFixed(2) + '">' +
+          '<div class="inss-ref-box">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="inss-ref-lbl">Teto do INSS (' + inss.ano + ')</div>' +
+              '<div class="inss-ref-val">' + fmtMoney(state.tetoInss) + '</div>' +
+              '<div class="inss-ref-sub">Oficial 2026: R$ 8.475,55 · Previsão 2027: ~R$ 8.930,00</div>' +
             '</div>' +
-            '<div class="hint">Teto oficial 2026: R$ 8.475,55 · Previsão 2027: ~R$ 8.930,00</div>' +
           '</div>' +
         '</div>' +
 
@@ -1422,7 +1420,7 @@
       showToast('Salário mínimo ' + targetY + ' atualizado: ' + fmtMoney(found.valor), 'ok');
     } else {
       renderInssTab(computeSnapshot());
-      showToast('Valor oficial de ' + targetY + ' ainda não publicado nas APIs. Mantendo ' + fmtMoney(state.salarioMinimo) + ' (editável).', 'info');
+      showToast('Valor oficial de ' + targetY + ' ainda não publicado nas APIs. Mantendo referência ' + fmtMoney(state.salarioMinimo) + '.', 'info');
     }
   }
 
@@ -1614,7 +1612,7 @@
       if (t.id === 'selAno') {
         state.ano = parseInt(t.value, 10) || 2027;
         state.salarioMinimo = TE.getDefaultMinWage(state.ano);
-        state.salarioMinimoFonte = 'Referência ' + state.ano + ' · editável';
+        state.salarioMinimoFonte = 'Referência oficial/prevista ' + state.ano;
         state.tetoInss = TE.getDefaultInssCeiling(state.ano);
         if (state.inssBase20 < state.salarioMinimo) state.inssBase20 = state.salarioMinimo;
         if (state.inssBase20 > state.tetoInss) state.inssBase20 = state.tetoInss;
@@ -1651,15 +1649,6 @@
         renderAll();
       } else if (t.id === 'inpCustIbsMun') {
         state.customIbsMunNominal = Math.max(0, parseFloat(t.value) || 0);
-        renderAll();
-      } else if (t.id === 'inpSalarioMinimo') {
-        state.salarioMinimo = Math.max(500, parseFloat(t.value) || TE.getDefaultMinWage(state.ano));
-        state.salarioMinimoFonte = 'Ajustado manualmente';
-        if (state.inssBase20 < state.salarioMinimo) state.inssBase20 = state.salarioMinimo;
-        renderAll();
-      } else if (t.id === 'inpTetoInss') {
-        state.tetoInss = Math.max(state.salarioMinimo, parseFloat(t.value) || TE.getDefaultInssCeiling(state.ano));
-        if (state.inssBase20 > state.tetoInss) state.inssBase20 = state.tetoInss;
         renderAll();
       } else if (t.id === 'inpInssBase20') {
         state.inssBase20 = Math.max(state.salarioMinimo, Math.min(state.tetoInss, parseFloat(t.value) || state.salarioMinimo));

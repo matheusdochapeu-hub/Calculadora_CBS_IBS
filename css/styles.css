@@ -1189,6 +1189,52 @@ input:focus, select:focus {
 }
 
 /* ---------- INSS Plan Cards ---------- */
+.inss-ref-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 640px) {
+  .inss-ref-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.inss-ref-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.inss-ref-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.inss-ref-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary-deep);
+  margin-top: 2px;
+}
+
+.inss-ref-sub {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
 .inss-plan-grid {
   display: grid;
   grid-template-columns: 1fr;
