@@ -49,11 +49,11 @@
 
     function drawSectionTitle(title) {
       ensureSpace(14);
-      doc.setFillColor(231, 243, 238);
+      doc.setFillColor(247, 226, 212);
       doc.roundedRect(margin, y, contentW, 8, 2, 2, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10.5);
-      doc.setTextColor(15, 76, 58);
+      doc.setTextColor(143, 63, 32);
       doc.text(title, margin + 3, y + 5.6);
       y += 11;
     }
@@ -67,16 +67,16 @@
       }
       doc.setFont('helvetica', o.bold ? 'bold' : 'normal');
       doc.setFontSize(9.5);
-      doc.setTextColor(o.color ? o.color[0] : 25, o.color ? o.color[1] : 38, o.color ? o.color[2] : 32);
+      doc.setTextColor(o.color ? o.color[0] : 58, o.color ? o.color[1] : 42, o.color ? o.color[2] : 32);
       doc.text(String(label), margin + 2, y);
       doc.text(String(value), pageW - margin - 2, y, { align: 'right' });
-      doc.setDrawColor(224, 232, 227);
+      doc.setDrawColor(234, 217, 201);
       doc.line(margin, y + 2, pageW - margin, y + 2);
       y += 6.5;
     }
 
-    // Cabeçalho Institucional
-    doc.setFillColor(15, 76, 58);
+    // Cabeçalho Institucional (Paleta Terracota)
+    doc.setFillColor(181, 84, 46);
     doc.roundedRect(margin, y, contentW, 24, 3, 3, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
@@ -110,12 +110,12 @@
       drawRow('(-) Descontos incondicionais / Glosas', '- ' + fmtMoney(nt.descontoIncondicional));
     }
     drawRow('(-) ISS Municipal (' + (ctx.issModo === 'fixo' ? 'Regime Fixo' : fmtPct(rates.issEfetivoPct)) + ')', '- ' + fmtMoney(nt.issValor), { color: [185, 28, 28] });
-    drawRow('(=) Base de Cálculo CBS/IBS (vBC pós-ISS)', fmtMoney(nt.baseCalculo), { bold: true, bg: [244, 246, 244] });
-    drawRow('(-) CBS (' + fmtPct(rates.cbsAliqEfetiva) + ' sobre vBC)', '- ' + fmtMoney(nt.cbsValor), { color: [185, 28, 28] });
-    drawRow('(-) IBS Total (' + fmtPct(rates.ibsAliqEfetiva) + ' = UF ' + fmtPct(rates.ibsUfAliqEfetiva) + ' + Mun ' + fmtPct(rates.ibsMunAliqEfetiva) + ')', '- ' + fmtMoney(nt.ibsValor), { color: [185, 28, 28] });
-    drawRow('Subtotal Tributos sobre Notas (ISS + CBS + IBS)', fmtMoney(nt.totalImpostosNota) + ' (' + fmtPct(nt.cargaEfetivaNotaPct) + ')', { bold: true, bg: [231, 243, 238] });
-    drawRow('Economia gerada pela redução setorial (' + prof.reducaoCbsPct + '%)', fmtMoney(nt.economiaReducaoSetorial), { color: [20, 83, 45] });
-    drawRow('Economia gerada pela exclusão do ISS da base CBS/IBS', fmtMoney(nt.economiaExclusaoIss), { color: [20, 83, 45] });
+    drawRow('(=) Base de Cálculo CBS/IBS (vBC pós-ISS)', fmtMoney(nt.baseCalculo), { bold: true, bg: [251, 243, 236] });
+    drawRow('(-) CBS (' + fmtPct(rates.cbsAliqEfetiva) + ' sobre vBC)', '- ' + fmtMoney(nt.cbsValor), { color: [168, 64, 47] });
+    drawRow('(-) IBS Total (' + fmtPct(rates.ibsAliqEfetiva) + ' = UF ' + fmtPct(rates.ibsUfAliqEfetiva) + ' + Mun ' + fmtPct(rates.ibsMunAliqEfetiva) + ')', '- ' + fmtMoney(nt.ibsValor), { color: [168, 64, 47] });
+    drawRow('Subtotal Tributos sobre Notas (ISS + CBS + IBS)', fmtMoney(nt.totalImpostosNota) + ' (' + fmtPct(nt.cargaEfetivaNotaPct) + ')', { bold: true, bg: [247, 226, 212] });
+    drawRow('Economia gerada pela redução setorial (' + prof.reducaoCbsPct + '%)', fmtMoney(nt.economiaReducaoSetorial), { color: [63, 87, 48] });
+    drawRow('Economia gerada pela exclusão do ISS da base CBS/IBS', fmtMoney(nt.economiaExclusaoIss), { color: [63, 87, 48] });
     y += 2;
 
     // 2B. Detalhamento nota a nota (quando modo notas destacadas)
@@ -162,7 +162,7 @@
         : 'EMPATE TÉCNICO entre CNPJ Técnico e ME nesta faixa de faturamento';
 
     ensureSpace(16);
-    doc.setFillColor(cmp.vencedor === 'me' ? 30 : 15, cmp.vencedor === 'me' ? 58 : 76, cmp.vencedor === 'me' ? 138 : 58);
+    doc.setFillColor(cmp.vencedor === 'me' ? 94 : 181, cmp.vencedor === 'me' ? 123 : 84, cmp.vencedor === 'me' ? 71 : 46);
     doc.roundedRect(margin, y, contentW, 13, 2.5, 2.5, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');

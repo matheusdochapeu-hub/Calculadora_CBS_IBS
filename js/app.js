@@ -68,7 +68,7 @@
       outrosCustosPjMensal: 0.00,
 
       // UI auxiliar
-      profCategoryFilter: 'all',
+      profCategoryFilter: 'saude_60',
       muniQuery: '',
       muniDropdownOpen: false
     };
@@ -91,7 +91,11 @@
     // Parâmetros compartilhados pela URL (?prof=...&mun=...&iss=...&fat=...&ano=...&inss=...)
     try {
       var sp = new URLSearchParams(window.location.search);
-      if (sp.has('prof')) base.professionId = sp.get('prof');
+      if (sp.has('prof')) {
+        base.professionId = sp.get('prof');
+        var urlProf = PROFS.getById(base.professionId);
+        if (urlProf) base.profCategoryFilter = urlProf.categoria;
+      }
       if (sp.has('ano')) {
         var y = parseInt(sp.get('ano'), 10);
         if (y >= 2026 && y <= 2033) {
@@ -308,11 +312,10 @@
       : state.issModo === 'isento'
         ? 'ISS Isento'
         : ('ISS ' + fmtPct(r.issEfetivoPct));
+    var cityShort = snap.muniObj ? (snap.muniObj.nome + '/' + snap.muniObj.uf) : (state.municipioCustomNome || 'Personalizado');
     strip.innerHTML =
-      '<span class="ctx-pill">' + snap.profession.icone + ' <strong>' + esc(snap.profession.nome) + '</strong> · -' + snap.profession.reducaoCbsPct + '%</span>' +
-      '<span class="ctx-pill">📍 ' + esc(snap.muniObj ? (snap.muniObj.nome + '/' + snap.muniObj.uf) : (state.municipioCustomNome || 'Personalizado')) + ' · <strong>' + issTxt + '</strong></span>' +
-      '<span class="ctx-pill">📅 Ano <strong>' + r.ano + '</strong> · CBS <strong>' + fmtPct(r.cbsAliqEfetiva) + '</strong> + IBS <strong>' + fmtPct(r.ibsAliqEfetiva) + '</strong></span>' +
-      '<span class="ctx-pill">🛡️ INSS Cód. <strong>' + snap.inssCalc.codigoSelecionado + '</strong> (' + fmtMoney(snap.inssCalc.selecionado.valorMensal) + ')</span>';
+      '<span class="ctx-pill"><span>' + snap.profession.icone + '</span><span><strong>' + esc(snap.profession.nome) + '</strong> · ' + esc(cityShort) + ' (<strong class="mono">' + issTxt + '</strong>)</span></span>' +
+      '<span class="ctx-pill"><span>📅</span><span><strong>' + r.ano + '</strong> · CBS <strong class="mono">' + fmtPct(r.cbsAliqEfetiva) + '</strong> + IBS <strong class="mono">' + fmtPct(r.ibsAliqEfetiva) + '</strong> · INSS <strong class="mono">' + snap.inssCalc.codigoSelecionado + '</strong></span></span>';
   }
 
   function renderTabButtons() {
@@ -334,8 +337,8 @@
     var pf = snap.comparison.cnpjTecnico;
     var totalNotasInss = TE.round2(snap.noteTotals.totalImpostosNota + snap.inssCalc.selecionado.valorMensal);
     el.innerHTML =
-      '<div><div class="b-lbl">ISS + CBS + IBS + INSS</div><div class="b-val" style="color:var(--danger);">' + fmtMoney(totalNotasInss) + '</div></div>' +
-      '<div><div class="b-lbl">Líquido (CNPJ Técnico)</div><div class="b-val" style="color:var(--success-ink);">' + fmtMoney(pf.liquidoMensal) + '</div></div>';
+      '<div><div class="b-lbl">Impostos</div><div class="b-val" style="color:var(--danger);">' + fmtMoney(totalNotasInss) + '</div></div>' +
+      '<div><div class="b-lbl">Líquido</div><div class="b-val" style="color:var(--success-ink);">' + fmtMoney(pf.liquidoMensal) + '</div></div>';
   }
 
   /* ---------- ABA 1: CALCULADORA ---------- */
@@ -346,7 +349,7 @@
     var nt = snap.noteTotals;
     var r = nt.rates;
 
-    var catFilter = state.profCategoryFilter || 'all';
+    var catFilter = state.profCategoryFilter || 'saude_60';
     var catChipsHtml = PROFS.CATEGORIES.map(function (c) {
       return '<button type="button" class="chip' + (catFilter === c.id ? ' active' : '') + '" data-action="filter-prof-cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
     }).join('');
@@ -354,11 +357,13 @@
     var visibleProfs = PROFS.filterByCategory(catFilter);
     var profCardsHtml = visibleProfs.map(function (p) {
       var isAct = p.id === state.professionId;
+      var pctTag = p.reducaoCbsPct > 0 ? ('-' + p.reducaoCbsPct + '%') : 'Padrão';
       return '<button type="button" class="prof-card' + (isAct ? ' active' : '') + '" data-action="select-prof" data-prof="' + p.id + '">' +
-        '<span class="prof-icon">' + p.icone + '</span>' +
+        '<div class="prof-top">' +
+          '<span class="prof-icon">' + p.icone + '</span>' +
+          '<span class="prof-tag">' + pctTag + '</span>' +
+        '</div>' +
         '<span class="prof-name">' + esc(p.nome) + '</span>' +
-        '<span class="prof-meta">LC 116 ' + esc(p.lc116) + ' · NBS ' + esc(p.nbs) + '</span>' +
-        '<span class="prof-tag">' + esc(p.destaque) + '</span>' +
       '</button>';
     }).join('');
 
@@ -507,13 +512,19 @@
           '<div class="card">' +
             '<div class="card-head">' +
               '<h2 class="card-title">1. Escolha sua Profissão</h2>' +
-              '<span class="badge ' + (prof.reducaoCbsPct === 60 ? 'green' : (prof.reducaoCbsPct === 30 ? 'amber' : 'neutral')) + '">cClassTrib ' + esc(prof.cClassTrib) + '</span>' +
+              '<span class="badge ' + (prof.reducaoCbsPct === 60 ? 'green' : (prof.reducaoCbsPct === 30 ? 'amber' : 'neutral')) + '">' + esc(prof.categoriaCurta) + '</span>' +
             '</div>' +
-            '<div class="chip-row" style="margin-top:0;margin-bottom:10px;">' + catChipsHtml + '</div>' +
+            '<p class="card-sub">Filtre pela área de atuação para aplicar automaticamente o benefício legal da LC 214/2025.</p>' +
+            '<div class="chip-row" style="margin-top:0;margin-bottom:12px;">' + catChipsHtml + '</div>' +
             '<div class="prof-grid">' + profCardsHtml + '</div>' +
-            '<div class="callout neutral" style="margin-top:10px;margin-bottom:0;font-size:12px;">' +
-              '<strong>Enquadramento oficial RFB (' + esc(prof.categoriaLabel) + '):</strong> ' + esc(prof.fundamentacaoLegal) + '<br>' +
-              '<span style="font-family:var(--font-mono);font-size:11px;">LC 116: ' + esc(prof.lc116) + ' · NBS: ' + esc(prof.nbs) + ' · CST: ' + esc(prof.cst) + ' · cClassTrib: ' + esc(prof.cClassTrib) + '</span>' +
+            '<div class="prof-tech-box">' +
+              '<div><strong>' + esc(prof.nome) + '</strong> — ' + esc(prof.fundamentacaoLegal) + '</div>' +
+              '<div class="prof-tech-codes">' +
+                '<span class="code-chip">LC 116: ' + esc(prof.lc116) + '</span>' +
+                '<span class="code-chip">NBS: ' + esc(prof.nbs) + '</span>' +
+                '<span class="code-chip">CST: ' + esc(prof.cst) + '</span>' +
+                '<span class="code-chip">cClassTrib: ' + esc(prof.cClassTrib) + '</span>' +
+              '</div>' +
             '</div>' +
           '</div>' +
 
@@ -532,7 +543,7 @@
           '<div class="card">' +
             '<div class="card-head">' +
               '<h2 class="card-title">3. Município e ISS Municipal</h2>' +
-              '<span class="badge blue">126 municípios IBGE + Manual</span>' +
+              '<span class="badge terracotta">126 municípios IBGE</span>' +
             '</div>' +
             '<div class="field muni-wrap">' +
               '<label for="inpMuniSearch">Município onde o serviço é prestado</label>' +
@@ -585,7 +596,7 @@
           '</div>' +
         '</div>' +
 
-        '<div>' +
+        '<div class="sticky-col">' +
           nanoBanner +
           testYearBanner +
           '<div class="kpi-grid">' +
@@ -613,8 +624,8 @@
 
           '<div class="card highlight-green">' +
             '<div class="card-head">' +
-              '<h2 class="card-title">📋 Demonstrativo ISS, CBS e IBS</h2>' +
-              '<span class="badge green">ABNT NBR 5891 · HALF_EVEN</span>' +
+              '<h2 class="card-title">📋 Demonstrativo de Tributos</h2>' +
+              '<span class="badge green">Padrão RFB</span>' +
             '</div>' +
             '<div class="table-wrap"><table class="tax-table">' +
               '<thead><tr><th>Componente / Tributo</th><th class="num">Alíquota</th><th class="num">Valor (R$)</th></tr></thead>' +
@@ -670,10 +681,10 @@
     panel.innerHTML =
       '<div class="card">' +
         '<div class="card-head">' +
-          '<h2 class="card-title">🛡️ INSS Contribuinte Individual (Autônomo / CNPJ Técnico)</h2>' +
-          '<span class="badge blue">Ano ' + inss.ano + '</span>' +
+          '<h2 class="card-title">🛡️ INSS Contribuinte Individual</h2>' +
+          '<span class="badge terracotta">Ano ' + inss.ano + '</span>' +
         '</div>' +
-        '<p class="card-sub">Escolha entre o <strong>Plano Simplificado (Código 1163 · 11%)</strong> ou o <strong>Plano Normal / Geral (Código 1007 · 20%)</strong>. O valor escolhido entra automaticamente no Consolidado e na comparação CNPJ Técnico vs ME.</p>' +
+        '<p class="card-sub">Escolha entre o <strong>Plano Simplificado (Cód. 1163 · 11%)</strong> e o <strong>Plano Normal (Cód. 1007 · 20%)</strong>. O valor selecionado atualiza o Consolidado e o Comparativo automaticamente.</p>' +
 
         '<div class="field-row stack-sm">' +
           '<div class="field">' +
@@ -699,7 +710,7 @@
           '<div class="plan-card' + (inss.codigoSelecionado === '1163' ? ' active' : '') + '" data-action="select-inss" data-code="1163">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;">' +
               '<span class="badge green">Código GPS 1163</span>' +
-              (inss.codigoSelecionado === '1163' ? '<span class="badge blue">✓ Selecionado</span>' : '<span class="badge neutral">Clique para escolher</span>') +
+              (inss.codigoSelecionado === '1163' ? '<span class="badge terracotta">✓ Selecionado</span>' : '<span class="badge neutral">Toque para escolher</span>') +
             '</div>' +
             '<div style="font-weight:800;font-size:15px;margin-top:8px;">Plano Simplificado · 11%</div>' +
             '<div class="plan-price">' + fmtMoney(inss.plano1163.valorMensal) + ' <span style="font-size:12px;font-weight:600;color:var(--ink-soft);">/ mês</span></div>' +
@@ -715,7 +726,7 @@
           '<div class="plan-card' + (inss.codigoSelecionado === '1007' ? ' active' : '') + '" data-action="select-inss" data-code="1007">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;">' +
               '<span class="badge amber">Código GPS 1007</span>' +
-              (inss.codigoSelecionado === '1007' ? '<span class="badge blue">✓ Selecionado</span>' : '<span class="badge neutral">Clique para escolher</span>') +
+              (inss.codigoSelecionado === '1007' ? '<span class="badge terracotta">✓ Selecionado</span>' : '<span class="badge neutral">Toque para escolher</span>') +
             '</div>' +
             '<div style="font-weight:800;font-size:15px;margin-top:8px;">Plano Normal / Geral · 20%</div>' +
             '<div class="plan-price">' + fmtMoney(inss.plano1007.valorMensal) + ' <span style="font-size:12px;font-weight:600;color:var(--ink-soft);">/ mês</span></div>' +
@@ -847,21 +858,21 @@
             '</tbody>' +
           '</table></div>' +
 
-          '<div style="margin-top:14px;">' +
-            '<div style="font-size:12px;font-weight:700;color:var(--ink);">Para onde vai cada real faturado:</div>' +
+          '<div style="margin-top:16px;">' +
+            '<div style="font-size:12.5px;font-weight:700;color:var(--ink);">Composição do seu faturamento:</div>' +
             '<div class="stack-bar">' +
-              '<div class="stack-seg" style="width:' + segLiq.toFixed(1) + '%;background:#15803D;" title="Líquido"></div>' +
-              '<div class="stack-seg" style="width:' + segIss.toFixed(1) + '%;background:#D97706;" title="ISS"></div>' +
-              '<div class="stack-seg" style="width:' + segCbsIbs.toFixed(1) + '%;background:#DC2626;" title="CBS+IBS"></div>' +
-              '<div class="stack-seg" style="width:' + segInss.toFixed(1) + '%;background:#2563EB;" title="INSS"></div>' +
-              '<div class="stack-seg" style="width:' + segIrpf.toFixed(1) + '%;background:#7C3AED;" title="IRPF"></div>' +
+              '<div class="stack-seg" style="width:' + segLiq.toFixed(1) + '%;background:#5E7B47;" title="Líquido"></div>' +
+              '<div class="stack-seg" style="width:' + segIss.toFixed(1) + '%;background:#C98A2B;" title="ISS"></div>' +
+              '<div class="stack-seg" style="width:' + segCbsIbs.toFixed(1) + '%;background:#B5542E;" title="CBS+IBS"></div>' +
+              '<div class="stack-seg" style="width:' + segInss.toFixed(1) + '%;background:#7C7A3A;" title="INSS"></div>' +
+              '<div class="stack-seg" style="width:' + segIrpf.toFixed(1) + '%;background:#8F3F20;" title="IRPF"></div>' +
             '</div>' +
             '<div class="legend-row">' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#15803D;"></span>Líquido (' + fmtPct(segLiq, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#D97706;"></span>ISS (' + fmtPct(segIss, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#DC2626;"></span>CBS+IBS (' + fmtPct(segCbsIbs, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>INSS (' + fmtPct(segInss, 1) + ')</span>' +
-              '<span class="legend-item"><span class="legend-dot" style="background:#7C3AED;"></span>IRPF (' + fmtPct(segIrpf, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#5E7B47;"></span>Líquido (' + fmtPct(segLiq, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#C98A2B;"></span>ISS (' + fmtPct(segIss, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#B5542E;"></span>CBS+IBS (' + fmtPct(segCbsIbs, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#7C7A3A;"></span>INSS (' + fmtPct(segInss, 1) + ')</span>' +
+              '<span class="legend-item"><span class="legend-dot" style="background:#8F3F20;"></span>IRPF (' + fmtPct(segIrpf, 1) + ')</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -954,8 +965,8 @@
       var wPf = Math.max(4, (c.custoPf / maxCurveCost) * 100);
       var wMe = Math.max(4, (c.custoMe / maxCurveCost) * 100);
       var badge = c.vencedor === 'me'
-        ? '<span class="badge blue">ME</span>'
-        : '<span class="badge green">PF</span>';
+        ? '<span class="badge green">ME</span>'
+        : '<span class="badge terracotta">PF</span>';
       return '<div class="curve-row">' +
         '<div style="font-family:var(--font-mono);font-weight:700;">' + fmtMoney(c.faturamento).replace(',00', '') + '</div>' +
         '<div class="curve-bars">' +
@@ -979,10 +990,10 @@
       '</div>' +
 
       '<div class="grid-2 equal">' +
-        '<div class="card' + (cmp.vencedor === 'cnpj_tecnico' ? ' highlight-green' : '') + '">' +
+        '<div class="card' + (cmp.vencedor === 'cnpj_tecnico' ? ' highlight-primary' : '') + '">' +
           '<div class="card-head">' +
-            '<h2 class="card-title">👤 CNPJ Técnico (Pessoa Física)</h2>' +
-            (cmp.vencedor === 'cnpj_tecnico' ? '<span class="badge green">🏆 Mais Econômico</span>' : '<span class="badge neutral">PF · PFAE</span>') +
+            '<h2 class="card-title">👤 CNPJ Técnico (PF)</h2>' +
+            (cmp.vencedor === 'cnpj_tecnico' ? '<span class="badge terracotta">🏆 Mais Econômico</span>' : '<span class="badge neutral">PF · PFAE</span>') +
           '</div>' +
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
@@ -1000,8 +1011,8 @@
 
         '<div class="card' + (cmp.vencedor === 'me' ? ' highlight-green' : '') + '">' +
           '<div class="card-head">' +
-            '<h2 class="card-title">🏢 ME (Simples Nacional · Anexo ' + me.anexo + ')</h2>' +
-            (cmp.vencedor === 'me' ? '<span class="badge blue">🏆 Mais Econômico</span>' : '<span class="badge neutral">PJ · Simples</span>') +
+            '<h2 class="card-title">🏢 ME (Simples · Anexo ' + me.anexo + ')</h2>' +
+            (cmp.vencedor === 'me' ? '<span class="badge green">🏆 Mais Econômico</span>' : '<span class="badge neutral">PJ · Simples</span>') +
           '</div>' +
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
@@ -1097,8 +1108,8 @@
           '</div>' +
           '<p class="card-sub">' + breakEvenText + '</p>' +
           '<div class="legend-row" style="margin-bottom:12px;">' +
-            '<span class="legend-item"><span class="legend-dot" style="background:#15803D;"></span>Custo Total CNPJ Técnico (PF)</span>' +
-            '<span class="legend-item"><span class="legend-dot" style="background:#2563EB;"></span>Custo Total ME (Simples + Contador + Taxas)</span>' +
+            '<span class="legend-item"><span class="legend-dot" style="background:var(--primary);"></span>Custo CNPJ Técnico (PF)</span>' +
+            '<span class="legend-item"><span class="legend-dot" style="background:var(--success);"></span>Custo ME (Simples + Contador + Taxas)</span>' +
           '</div>' +
           curveRowsHtml +
           '<div class="callout neutral" style="margin-top:12px;margin-bottom:0;font-size:12px;">' +
@@ -1162,7 +1173,7 @@
       '<div class="card">' +
         '<div class="card-head">' +
           '<h2 class="card-title">📅 Cronograma da Transição Tributária (2026–2033)</h2>' +
-          '<span class="badge blue">' + esc(prof.nome) + ' (-' + prof.reducaoCbsPct + '%)</span>' +
+          '<span class="badge terracotta">' + esc(prof.nome) + ' (-' + prof.reducaoCbsPct + '%)</span>' +
         '</div>' +
         '<div class="table-wrap"><table class="tax-table">' +
           '<thead><tr><th>Ano</th><th class="num">ISS Vigente</th><th class="num">CBS (Nom &rarr; Efet)</th><th class="num">IBS (Nom &rarr; Efet)</th><th class="num">Total IVA Efetivo</th></tr></thead>' +
@@ -1217,7 +1228,7 @@
         }).join('');
 
     body.innerHTML =
-      '<div class="card" style="background:var(--primary-soft);border-color:#A7D4C3;margin-bottom:14px;">' +
+      '<div class="card highlight-primary" style="margin-bottom:14px;">' +
         '<div class="field" style="margin-bottom:8px;">' +
           '<label for="inpSaveSimName">Nome desta simulação</label>' +
           '<input id="inpSaveSimName" type="text" value="' + esc(defaultName) + '">' +
@@ -1528,6 +1539,7 @@
         state.professionId = target.getAttribute('data-prof');
         var p = PROFS.getById(state.professionId);
         state.conselhoPjMensal = p.custoConselhoPjMensalRef;
+        if (state.profCategoryFilter !== 'all') state.profCategoryFilter = p.categoria;
         renderAll();
       } else if (action === 'set-input-mode') {
         state.inputMode = target.getAttribute('data-val');

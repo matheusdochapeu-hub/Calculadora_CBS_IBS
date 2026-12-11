@@ -1,30 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0F4C3A"/>
-      <stop offset="100%" stop-color="#1B7A5D"/>
+      <stop offset="0%" stop-color="#B5542E"/>
+      <stop offset="100%" stop-color="#8F3F20"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F6D365"/>
-      <stop offset="100%" stop-color="#E5A93C"/>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8EAD1"/>
+      <stop offset="100%" stop-color="#E7C27D"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="44" y="44" width="424" height="424" rx="84" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="4"/>
-  <!-- Calculator Screen -->
-  <rect x="116" y="100" width="280" height="102" rx="22" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.28)" stroke-width="3"/>
-  <text x="256" y="144" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="34" fill="#F6D365" letter-spacing="2">CBS · IBS</text>
-  <text x="256" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="700" font-size="24" fill="#FFFFFF">LC 214/2025</text>
-  <!-- Keypad Grid -->
-  <rect x="116" y="226" width="80" height="72" rx="18" fill="rgba(255,255,255,0.92)"/>
-  <text x="156" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="32" fill="#0F4C3A">%</text>
-  <rect x="216" y="226" width="80" height="72" rx="18" fill="rgba(255,255,255,0.92)"/>
-  <text x="256" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="30" fill="#0F4C3A">R$</text>
-  <rect x="316" y="226" width="80" height="72" rx="18" fill="url(#gold)"/>
-  <text x="356" y="275" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="36" fill="#0F4C3A">=</text>
-  <rect x="116" y="318" width="180" height="78" rx="18" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.28)" stroke-width="2.5"/>
-  <text x="206" y="352" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="20" fill="#E6F4EF">ISS · INSS</text>
-  <text x="206" y="378" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="600" font-size="16" fill="#B7DFD1">PF vs ME</text>
-  <rect x="316" y="318" width="80" height="78" rx="18" fill="rgba(255,255,255,0.92)"/>
-  <text x="356" y="368" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="30" fill="#1B7A5D">✓</text>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="40" y="40" width="432" height="432" rx="88" fill="none" stroke="rgba(251,243,236,0.22)" stroke-width="4"/>
+  <!-- Visor -->
+  <rect x="112" y="98" width="288" height="104" rx="22" fill="rgba(251,243,236,0.16)" stroke="rgba(251,243,236,0.34)" stroke-width="3"/>
+  <text x="256" y="144" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="36" fill="#F8EAD1" letter-spacing="1.5">CBS · IBS</text>
+  <text x="256" y="182" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="600" font-size="22" fill="#FFFFFF">LC 214/2025</text>
+  <!-- Teclas -->
+  <rect x="112" y="226" width="84" height="74" rx="18" fill="#FBF3EC"/>
+  <text x="154" y="275" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="32" fill="#8F3F20">%</text>
+  <rect x="214" y="226" width="84" height="74" rx="18" fill="#FBF3EC"/>
+  <text x="256" y="275" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="30" fill="#8F3F20">R$</text>
+  <rect x="316" y="226" width="84" height="74" rx="18" fill="url(#amber)"/>
+  <text x="358" y="276" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="36" fill="#5A370A">=</text>
+  <rect x="112" y="320" width="186" height="78" rx="18" fill="rgba(251,243,236,0.18)" stroke="rgba(251,243,236,0.32)" stroke-width="2.5"/>
+  <text x="205" y="354" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="20" fill="#FBF3EC">ISS · INSS</text>
+  <text x="205" y="380" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="600" font-size="16" fill="#F8EAD1">PF vs ME</text>
+  <rect x="316" y="320" width="84" height="78" rx="18" fill="#E6EEDC"/>
+  <text x="358" y="370" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="32" fill="#3F5730">✓</text>
 </svg>

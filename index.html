@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Calculadora CBS &amp; IBS · Profissionais Liberais (LC 214/2025)</title>
-  <meta name="description" content="Calculadora tributária PWA para profissionais liberais (Fisioterapeutas, Terapeutas Ocupacionais e Psicólogos): ISS municipal, CBS, IBS, INSS (1163 vs 1007), IRPF e comparativo CNPJ Técnico vs ME.">
-  <meta name="theme-color" content="#0F4C3A">
+  <title>Calculadora CBS &amp; IBS · Profissionais Liberais</title>
+  <meta name="description" content="Calculadora tributária para profissionais liberais (LC 214/2025): ISS municipal, CBS, IBS, INSS (1163 vs 1007), IRPF e comparativo CNPJ Técnico vs ME.">
+  <meta name="theme-color" content="#B5542E">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Calc CBS/IBS">
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
@@ -23,17 +23,25 @@
     <div class="header-inner">
       <div class="header-top">
         <div class="brand-wrap">
-          <img src="./icons/favicon.svg" alt="Ícone Calculadora CBS e IBS" class="brand-logo">
-          <div>
+          <img src="./icons/favicon.svg" alt="Calculadora CBS e IBS" class="brand-logo">
+          <div style="min-width:0;">
             <h1 class="brand-title">Calculadora CBS &amp; IBS</h1>
-            <div class="brand-sub">Profissionais Liberais · Base Oficial Receita Federal (LC 214/2025)</div>
+            <div class="brand-sub">Profissionais Liberais · Reforma Tributária (LC 214/2025)</div>
           </div>
         </div>
         <div class="header-actions">
-          <button type="button" id="btnInstallPwa" class="hbtn gold hidden">📲 Instalar App</button>
-          <button type="button" id="btnOpenSaved" class="hbtn">🗂️ Salvas (<span id="savedCountBadge">0</span>)</button>
-          <button type="button" id="btnShareTop" class="hbtn">🔗 Compartilhar</button>
-          <button type="button" id="btnPdfTop" class="hbtn">📄 PDF</button>
+          <button type="button" id="btnInstallPwa" class="hbtn gold hidden" title="Instalar no celular ou computador">
+            <span>📲</span><span class="hbtn-lbl">Instalar</span>
+          </button>
+          <button type="button" id="btnOpenSaved" class="hbtn" title="Simulações salvas">
+            <span>🗂️</span><span class="hbtn-lbl">Salvas</span><span class="count-pill">(<span id="savedCountBadge">0</span>)</span>
+          </button>
+          <button type="button" id="btnShareTop" class="hbtn" title="Compartilhar simulação">
+            <span>🔗</span><span class="hbtn-lbl">Compartilhar</span>
+          </button>
+          <button type="button" id="btnPdfTop" class="hbtn hide-mobile" title="Exportar relatório em PDF">
+            <span>📄</span><span class="hbtn-lbl">PDF</span>
+          </button>
         </div>
       </div>
 
@@ -43,28 +51,39 @@
 
   <nav class="tabs-shell" aria-label="Seções da Calculadora">
     <div class="tabs-bar" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="calc" role="tab" aria-selected="true">🧮 Calculadora</button>
-      <button type="button" class="tab-btn" data-tab="inss" role="tab" aria-selected="false">🛡️ INSS (11% / 20%)</button>
-      <button type="button" class="tab-btn" data-tab="consolidado" role="tab" aria-selected="false">📊 Consolidado</button>
-      <button type="button" class="tab-btn" data-tab="comparativo" role="tab" aria-selected="false">⚖️ CNPJ Técnico vs ME</button>
-      <button type="button" class="tab-btn" data-tab="regras" role="tab" aria-selected="false">📋 Regras &amp; RFB</button>
+      <button type="button" class="tab-btn active" data-tab="calc" role="tab" aria-selected="true">
+        <span class="tab-ic">🧮</span>
+        <span class="tab-lbl-full">Calculadora</span>
+        <span class="tab-lbl-short">Calcular</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="inss" role="tab" aria-selected="false">
+        <span class="tab-ic">🛡️</span>
+        <span class="tab-lbl-full">INSS (11% / 20%)</span>
+        <span class="tab-lbl-short">INSS</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="consolidado" role="tab" aria-selected="false">
+        <span class="tab-ic">📊</span>
+        <span class="tab-lbl-full">Consolidado</span>
+        <span class="tab-lbl-short">Resumo</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="comparativo" role="tab" aria-selected="false">
+        <span class="tab-ic">⚖️</span>
+        <span class="tab-lbl-full">CNPJ Técnico vs ME</span>
+        <span class="tab-lbl-short">PF × ME</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="regras" role="tab" aria-selected="false">
+        <span class="tab-ic">📋</span>
+        <span class="tab-lbl-full">Regras &amp; RFB</span>
+        <span class="tab-lbl-short">Regras</span>
+      </button>
     </div>
   </nav>
 
   <main class="container">
-    <!-- ABA 1: CALCULADORA CBS, IBS E ISS -->
     <section id="panel-calc" class="tab-panel active" role="tabpanel"></section>
-
-    <!-- ABA 2: INSS CONTRIBUINTE INDIVIDUAL -->
     <section id="panel-inss" class="tab-panel" role="tabpanel"></section>
-
-    <!-- ABA 3: CONSOLIDADO GERAL -->
     <section id="panel-consolidado" class="tab-panel" role="tabpanel"></section>
-
-    <!-- ABA 4: COMPARATIVO CNPJ TÉCNICO vs ME -->
     <section id="panel-comparativo" class="tab-panel" role="tabpanel"></section>
-
-    <!-- ABA 5: REGRAS OFICIAIS & AUDITORIA RECEITA FEDERAL -->
     <section id="panel-regras" class="tab-panel" role="tabpanel"></section>
   </main>
 
@@ -73,7 +92,7 @@
       <div class="bottom-summary" id="bottomSummary"></div>
       <div class="bottom-actions">
         <button type="button" id="btnSaveBottom" class="btn small">💾 Salvar</button>
-        <button type="button" id="btnPdfBottom" class="btn small primary">📄 Exportar PDF</button>
+        <button type="button" id="btnPdfBottom" class="btn small primary">📄 PDF</button>
       </div>
     </div>
   </footer>
@@ -102,7 +121,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- jsPDF para geração de PDF offline-friendly (com fallback automático para impressão do navegador) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
   <script src="./js/data-professions.js"></script>
   <script src="./js/data-municipios.js"></script>
