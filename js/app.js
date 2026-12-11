@@ -686,6 +686,37 @@
       : 'Vencimento até o dia 15 do mês seguinte (<strong>' + due.br + '</strong>).';
 
     panel.innerHTML =
+      '<div class="card highlight-primary">' +
+        '<div class="card-head" style="margin-bottom:10px;">' +
+          '<h2 class="card-title">🎛️ Salário de Contribuição para o Código 1007 (20%)</h2>' +
+          '<span class="badge neutral">Entre ' + fmtMoney(inss.salarioMinimo) + ' e ' + fmtMoney(inss.tetoInss) + '</span>' +
+        '</div>' +
+        '<div class="field-row stack-sm" style="align-items:center;">' +
+          '<div class="field" style="margin-bottom:0;">' +
+            '<label for="inpInssBase20">Base de Contribuição (R$)</label>' +
+            '<div class="money-input"><span class="prefix">R$</span>' +
+              '<input id="inpInssBase20" type="number" step="10" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" inputmode="decimal" value="' + Number(inss.plano1007.base).toFixed(2) + '">' +
+            '</div>' +
+          '</div>' +
+          '<div class="field" style="margin-bottom:0;">' +
+            '<label>Guia Cód. 1007 (20% sobre a base)</label>' +
+            '<div style="font-family:var(--font-mono);font-size:21px;font-weight:700;color:var(--primary-deep);">' + fmtMoney(inss.plano1007.valorMensal) + ' <span style="font-size:12.5px;color:var(--ink-soft);">/mês</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<input id="rngInssBase20" type="range" style="margin-top:10px;" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" step="10" value="' + inss.plano1007.base + '">' +
+        '<div class="chip-row">' +
+          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.salarioMinimo + '">1 SM (' + fmtMoney(inss.salarioMinimo) + ')</button>' +
+          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 2)) + '">2 SM</button>' +
+          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 3)) + '">3 SM</button>' +
+          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, Math.max(inss.salarioMinimo, snap.noteTotals.valorServicoLiquido))) + '">Meu Faturamento</button>' +
+          '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
+        '</div>' +
+        '<div class="callout info" style="margin-top:12px;margin-bottom:0;">' +
+          '<strong>📅 Regra de Pagamento:</strong> ' + dueNote + ' A guia GPS/Carnê (ou emissão pelo portal Meu INSS / SAL) usa o código <strong>' + inss.codigoSelecionado + '</strong>. ' +
+          'Diferença entre os dois planos na sua simulação atual: <strong>' + fmtMoney(inss.diferencaMensal) + '/mês</strong> (' + fmtMoney(inss.diferencaAnual) + '/ano).' +
+        '</div>' +
+      '</div>' +
+
       '<div class="card">' +
         '<div class="card-head">' +
           '<h2 class="card-title">🛡️ INSS Contribuinte Individual</h2>' +
@@ -713,7 +744,7 @@
           '</div>' +
         '</div>' +
 
-        '<div class="inss-plan-grid">' +
+        '<div class="inss-plan-grid" style="margin-bottom:0;">' +
           '<div class="plan-card' + (inss.codigoSelecionado === '1163' ? ' active' : '') + '" data-action="select-inss" data-code="1163">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;">' +
               '<span class="badge green">Código GPS 1163</span>' +
@@ -745,38 +776,6 @@
               '<li><span>✅</span><span>100% dedutível na base do IRPF / Carnê-Leão.</span></li>' +
             '</ul>' +
           '</div>' +
-        '</div>' +
-
-        '<div class="card" style="background:var(--surface-alt);margin-bottom:12px;">' +
-          '<div class="card-head" style="margin-bottom:8px;">' +
-            '<h3 class="card-title" style="font-size:14.5px;">🎛️ Salário de Contribuição para o Código 1007 (20%)</h3>' +
-            '<span class="badge neutral">Entre ' + fmtMoney(inss.salarioMinimo) + ' e ' + fmtMoney(inss.tetoInss) + '</span>' +
-          '</div>' +
-          '<div class="field-row stack-sm" style="align-items:center;">' +
-            '<div class="field" style="margin-bottom:0;">' +
-              '<label for="inpInssBase20">Base de Contribuição (R$)</label>' +
-              '<div class="money-input"><span class="prefix">R$</span>' +
-                '<input id="inpInssBase20" type="number" step="10" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" inputmode="decimal" value="' + Number(inss.plano1007.base).toFixed(2) + '">' +
-              '</div>' +
-            '</div>' +
-            '<div class="field" style="margin-bottom:0;">' +
-              '<label>Guia Cód. 1007 (20% sobre a base)</label>' +
-              '<div style="font-family:var(--font-mono);font-size:20px;font-weight:800;color:var(--primary);">' + fmtMoney(inss.plano1007.valorMensal) + ' <span style="font-size:12px;color:var(--ink-soft);">/mês</span></div>' +
-            '</div>' +
-          '</div>' +
-          '<input id="rngInssBase20" type="range" style="margin-top:10px;" min="' + inss.salarioMinimo + '" max="' + inss.tetoInss + '" step="10" value="' + inss.plano1007.base + '">' +
-          '<div class="chip-row">' +
-            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.salarioMinimo + '">1 SM (' + fmtMoney(inss.salarioMinimo) + ')</button>' +
-            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 2)) + '">2 SM</button>' +
-            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 3)) + '">3 SM</button>' +
-            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + TE.round2(Math.min(inss.tetoInss, Math.max(inss.salarioMinimo, snap.noteTotals.valorServicoLiquido))) + '">Meu Faturamento</button>' +
-            '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="callout info" style="margin-bottom:0;">' +
-          '<strong>📅 Regra de Pagamento:</strong> ' + dueNote + ' A guia GPS/Carnê (ou emissão pelo portal Meu INSS / SAL) usa o código <strong>' + inss.codigoSelecionado + '</strong>. ' +
-          'Diferença entre os dois planos na sua simulação atual: <strong>' + fmtMoney(inss.diferencaMensal) + '/mês</strong> (' + fmtMoney(inss.diferencaAnual) + '/ano).' +
         '</div>' +
       '</div>' +
 
