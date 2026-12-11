@@ -674,9 +674,9 @@
             '<div class="card-head">' +
               '<h2 class="card-title">🔗 Próximos Passos</h2>' +
             '</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<button type="button" class="btn" style="flex:1;" data-action="go-tab" data-tab="inss">🛡️ Configurar INSS (11% ou 20%)</button>' +
-              '<button type="button" class="btn primary" style="flex:1;" data-action="go-tab" data-tab="comparativo">⚖️ Ver CNPJ Técnico vs ME &rarr;</button>' +
+            '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="inss">🛡️ Configurar INSS</button>' +
+              '<button type="button" class="btn primary" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="comparativo">⚖️ Ver CNPJ Técnico vs ME &rarr;</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -807,6 +807,16 @@
             '<tr><td>Estratégia comum de profissionais</td><td>Quem prefere investir a diferença por conta própria (ex.: Tesouro Renda+)</td><td>Quem busca benefício acima de 1 SM ou precisa averbar tempo</td></tr>' +
           '</tbody>' +
         '</table></div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">🔗 Próximos Passos</h2>' +
+        '</div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn primary" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="consolidado">📊 Ver Consolidado &rarr;</button>' +
+          '<button type="button" class="btn" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="comparativo">⚖️ Ver CNPJ Técnico vs ME &rarr;</button>' +
+        '</div>' +
       '</div>';
   }
 
