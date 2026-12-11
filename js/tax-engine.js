@@ -658,7 +658,9 @@
           proLaboreDesejado = salarioMinimo;
         }
       } else if (modoProLabore === 'mesma_base_inss') {
-        proLaboreDesejado = round2(Math.max(salarioMinimo, Number(p.inssBasePf) || salarioMinimo));
+        // Mesma base do INSS PF, mas nunca abaixo do piso do Fator R (28%) para não cair no Anexo V
+        var pisoFatorR = (sujeitoFatorR && !anexoFixo) ? round2(faturamentoMensal * 0.28) : 0;
+        proLaboreDesejado = round2(Math.max(salarioMinimo, pisoFatorR, Number(p.inssBasePf) || salarioMinimo));
       } else if (modoProLabore === 'salario_minimo') {
         proLaboreDesejado = salarioMinimo;
       } else if (modoProLabore === 'custom') {

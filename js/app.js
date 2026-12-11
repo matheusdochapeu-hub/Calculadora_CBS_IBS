@@ -1150,6 +1150,9 @@
           '<div>Economia Anual: <strong>' + fmtMoney(cmp.economiaAnual) + '</strong></div>' +
           '<div>Ponto de Equilíbrio: <strong>' + (be.breakEvenMonthly ? fmtMoney(be.breakEvenMonthly) + '/mês' : 'Acima de R$ 30 mil') + '</strong></div>' +
         '</div>' +
+        '<div style="font-size:12.5px;opacity:0.94;margin-top:8px;">🛡️ Base do INSS (aposentadoria): <strong>PF ' + fmtMoney(pf.inssBase) + '</strong> · <strong>ME ' + fmtMoney(me.baseInssProLabore) + '</strong>' +
+          (me.baseInssProLabore > pf.inssBase + 0.01 ? ' — a ME contribui mais para a aposentadoria.' : (pf.inssBase > me.baseInssProLabore + 0.01 ? ' — a PF contribui mais para a aposentadoria.' : ' — mesma base nos dois.')) +
+        '</div>' +
       '</div>' +
 
       '<div class="grid-2 equal">' +
@@ -1211,6 +1214,32 @@
               (me.proLaboreLimitadoPeloSaldo ? '<li><strong>Atenção:</strong> o pró-labore foi limitado ao saldo disponível da ME (' + fmtMoney(me.saldoAntesRetirada) + ').</li>' : '') +
             '</ul>' +
           '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<h2 class="card-title">🧭 PF x ME: as diferenças em poucas palavras</h2>' +
+        '</div>' +
+        '<ul class="callout-list" style="font-size:13px;">' +
+          '<li><strong>INSS na PF:</strong> 11% sobre 1 salário mínimo (Cód. 1163, só aposenta por idade) ou 20% sobre a base que você escolher (Cód. 1007, conta para aposentadoria por tempo e benefício maior).</li>' +
+          '<li><strong>INSS na ME:</strong> 11% sobre o pró-labore, descontado pela própria empresa. Para a mesma base, custa quase metade do Cód. 1007.</li>' +
+          '<li><strong>Fator R:</strong> se o pró-labore for pelo menos 28% do faturamento, a ME paga o Anexo III (a partir de 6%). Abaixo disso, cai no Anexo V (a partir de 15,5%). Não existe limite máximo de pró-labore.</li>' +
+          '<li><strong>Dividendos:</strong> o que sobra na ME depois do DAS, dos custos e do pró-labore pode ser retirado sem INSS e sem IR, desde que o contador mantenha a contabilidade em dia. A retenção de 10% só vale acima de R$ 50 mil/mês.</li>' +
+          '<li><strong>Aposentadoria:</strong> só o pró-labore conta para o benefício do INSS. Dividendos rendem mais no bolso hoje, mas não aumentam a aposentadoria.</li>' +
+          '<li><strong>Como comparar:</strong> o veredito acima mostra quanto sobra no bolso. Para comparar aposentadoria igual com igual, escolha <strong>INSS igual à PF</strong> no card da ME.</li>' +
+        '</ul>' +
+        '<div class="gov-links-grid" style="margin-top:14px;">' +
+          [
+            { t: 'LC 123/2006 (Simples Nacional)', d: 'Art. 14: dividendos isentos · Art. 18, §§ 5º-J e 5º-M: Fator R (28%).', u: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm' },
+            { t: 'Lei 8.212/1991 (Custeio da Previdência)', d: 'Art. 21: 20% do contribuinte individual e plano de 11% (§ 2º) · Art. 28: teto do salário de contribuição.', u: 'https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm' },
+            { t: 'Lei 10.666/2003', d: 'Art. 4º: a empresa desconta 11% de INSS do pró-labore do sócio.', u: 'https://www.planalto.gov.br/ccivil_03/leis/2003/l10.666.htm' },
+            { t: 'Lei 15.270/2025 (Reforma do IR)', d: 'Isenção de IR até R$ 5 mil/mês e retenção de 10% sobre dividendos acima de R$ 50 mil/mês.', u: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm' }
+          ].map(function (l) {
+            return '<a class="gov-link-card" href="' + l.u + '" target="_blank" rel="noopener noreferrer">' +
+              '<div><div class="gov-link-title">' + l.t + '</div><div class="gov-link-desc">' + l.d + '</div><div class="gov-link-domain">planalto.gov.br</div></div>' +
+              '<span class="gov-link-arrow" aria-hidden="true">↗</span></a>';
+          }).join('') +
         '</div>' +
       '</div>' +
 

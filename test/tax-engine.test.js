@@ -368,6 +368,23 @@ test('15. ME: Fator R sobre saldo disponível, pró-labore manual (R$ 5.500), me
   assert.strictEqual(meIgualInss.inssProLabore, 396.00); // 11% de 3600
   assert.strictEqual(meIgualInss.irrfProLabore, 0); // isento até R$ 5.000
   assert.strictEqual(meIgualInss.anexo, 'III'); // 3600/7000 = 51,43% >= 28%
+
+  // "mesma_base_inss" com base PF de 1 SM (Cód. 1163) respeita o piso do Fator R (28% de 7000 = 1960)
+  const meIgualPiso = TE.calculateMeSimples({
+    ano: 2027,
+    faturamentoMensal: 7000.00,
+    salarioMinimo: 1744.00,
+    tetoInss: 8930.00,
+    inssBasePf: 1744.00,
+    sujeitoFatorR: true,
+    modoProLabore: 'mesma_base_inss',
+    contadorMensal: 250.00,
+    certificadoDigitalMensal: 20.00,
+    taxasPrefeituraMensal: 25.00,
+    conselhoPjMensal: 55.00
+  });
+  assert.strictEqual(meIgualPiso.proLabore, 1960.00);
+  assert.strictEqual(meIgualPiso.anexo, 'III');
 });
 
 console.log(`\nResumo: ${passed} teste(s) aprovado(s).\n`);
