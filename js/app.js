@@ -78,15 +78,50 @@
 
   var state = loadInitialState();
 
+  function mergeSafeState(base, incoming) {
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return base;
+    var allowed = Object.keys(base);
+    allowed.forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(incoming, k)) return;
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      var val = incoming[k];
+      var expectedType = typeof base[k];
+      if (k === 'notes') {
+        if (Array.isArray(val)) {
+          base.notes = val.slice(0, 200).map(function (n, idx) {
+            return {
+              id: typeof (n && n.id) === 'string' ? n.id.slice(0, 40) : ('n_' + idx),
+              descricao: typeof (n && n.descricao) === 'string' ? n.descricao.slice(0, 120) : ('Nota #' + (idx + 1)),
+              valor: Math.max(0, Math.min(1e8, Number(n && n.valor) || 0)),
+              desconto: Math.max(0, Math.min(1e8, Number(n && n.desconto) || 0)),
+              incluida: !(n && n.incluida === false)
+            };
+          });
+        }
+      } else if (expectedType === 'number') {
+        var num = Number(val);
+        if (isFinite(num) && num >= 0 && num <= 1e8) base[k] = num;
+      } else if (expectedType === 'boolean') {
+        base[k] = !!val;
+      } else if (expectedType === 'string') {
+        if (typeof val === 'string') base[k] = val.slice(0, 120);
+      }
+    });
+    if (TAB_ORDER.indexOf(base.activeTab) === -1) base.activeTab = 'calc';
+    if (base.ano < 2026 || base.ano > 2033) base.ano = 2027;
+    if (!PROFS.getById(base.professionId)) base.professionId = 'fisioterapeuta';
+    if (base.inssCodigo !== '1163' && base.inssCodigo !== '1007') base.inssCodigo = '1163';
+    if (base.issAliquotaPct < 0 || base.issAliquotaPct > 5) base.issAliquotaPct = 2.00;
+    return base;
+  }
+
   function loadInitialState() {
     var base = defaultState();
     try {
       var raw = localStorage.getItem(STORAGE_STATE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          base = Object.assign(base, parsed);
-        }
+        base = mergeSafeState(base, parsed);
       }
     } catch (e) {}
 
@@ -94,9 +129,11 @@
     try {
       var sp = new URLSearchParams(window.location.search);
       if (sp.has('prof')) {
-        base.professionId = sp.get('prof');
-        var urlProf = PROFS.getById(base.professionId);
-        if (urlProf) base.profCategoryFilter = urlProf.categoria;
+        var urlProf = PROFS.getById(sp.get('prof'));
+        if (urlProf) {
+          base.professionId = urlProf.id;
+          base.profCategoryFilter = urlProf.categoria;
+        }
       }
       if (sp.has('ano')) {
         var y = parseInt(sp.get('ano'), 10);
@@ -119,7 +156,7 @@
       }
       if (sp.has('fat')) {
         var fat = parseFloat(sp.get('fat'));
-        if (isFinite(fat) && fat >= 0) {
+        if (isFinite(fat) && fat >= 0 && fat <= 1e8) {
           base.faturamentoMensal = fat;
           base.inputMode = 'faturamento';
         }
@@ -129,11 +166,11 @@
       }
       if (sp.has('cont')) {
         var cont = parseFloat(sp.get('cont'));
-        if (isFinite(cont) && cont >= 0) base.contadorMensal = cont;
+        if (isFinite(cont) && cont >= 0 && cont <= 1e6) base.contadorMensal = cont;
       }
       if (sp.has('tab')) {
         var t = sp.get('tab');
-        if (['calc', 'inss', 'consolidado', 'comparativo', 'regras'].indexOf(t) !== -1) {
+        if (TAB_ORDER.indexOf(t) !== -1) {
           base.activeTab = t;
         }
       }
@@ -1513,7 +1550,7 @@
     var list = loadSavedList();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === id && list[i].stateSnapshot) {
-        state = Object.assign(defaultState(), list[i].stateSnapshot);
+        state = mergeSafeState(defaultState(), list[i].stateSnapshot);
         closeSavedModal();
         renderAll();
         showToast('Simulação carregada: ' + list[i].name, 'ok');

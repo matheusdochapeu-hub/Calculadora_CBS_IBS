@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.bcb.gov.br https://www.ipeadata.gov.br https://abacus.jasoncameron.dev; frame-src https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Calculadora CBS &amp; IBS · Profissionais Liberais</title>
   <meta name="description" content="Calculadora tributária para profissionais liberais (LC 214/2025): ISS municipal, CBS, IBS, INSS (1163 vs 1007), IRPF e comparativo CNPJ Técnico vs ME.">
   <meta name="theme-color" content="#B5542E">
@@ -165,9 +167,29 @@
     </div>
   </div>
 
+  <!-- MODAL: ACESSO RESTRITO DO DESENVOLVEDOR -->
+  <div id="devAuthModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="devAuthModalTitle">
+    <div class="modal-box">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-head">
+        <h2 id="devAuthModalTitle" class="card-title">🔐 Acesso do Desenvolvedor</h2>
+        <button type="button" class="btn icon-close" data-close-dev-auth aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="card-sub" style="margin-top:0;margin-bottom:14px;">Informe a senha exclusiva deste aplicativo para visualizar o contador de acessos.</p>
+        <div class="field" style="margin-bottom:12px;">
+          <label for="inpDevPass">Senha de Desenvolvedor</label>
+          <input id="inpDevPass" type="password" autocomplete="off" spellcheck="false" placeholder="Digite sua chave de acesso">
+        </div>
+        <div id="devAuthErr" class="callout warn hidden" style="margin-bottom:12px;font-size:12.5px;"></div>
+        <button type="button" id="btnSubmitDevAuth" class="btn primary" style="width:100%;">🔓 Desbloquear Painel</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" defer></script>
   <script src="./js/data-professions.js"></script>
   <script src="./js/data-municipios.js"></script>
   <script src="./js/tax-engine.js"></script>
