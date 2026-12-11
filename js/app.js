@@ -1180,16 +1180,25 @@
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
               '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Ajustar Pró-labore / Fator R"><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
-              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Editar Pró-labore"><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.proLabore) + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
-              (me.cppPatronalAnexoIV > 0 ? '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore"><td>CPP Patronal 20% fora do DAS (Anexo IV · Advocacia)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.cppPatronalAnexoIV) + '</td></tr>' : '') +
-              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Ajustar Pró-labore"><td>IRRF s/ Pró-labore (Lei 15.270/2025)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
               '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="inpContador" title="Editar honorários do contador"><td>Honorários do Contador (mensal)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.custosFixos.contadorMensal) + '</td></tr>' +
               '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="inpCertificado" title="Editar e-CNPJ, Alvará, Conselho PJ e Extras"><td>e-CNPJ + Alvará/Taxas + Conselho PJ + Extras (rateio mensal)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(TE.round2(me.custosFixos.total - me.custosFixos.contadorMensal)) + '</td></tr>' +
+              '<tr class="sub-row"><td>Saldo da ME pós-DAS e custos fixos</td><td class="num">' + fmtMoney(me.saldoAntesRetirada) + '</td></tr>' +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Alterar estratégia de Pró-labore / INSS"><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.baseInssProLabore) + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
+              (me.cppPatronalAnexoIV > 0 ? '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore"><td>CPP Patronal 20% fora do DAS (Anexo IV · Advocacia)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.cppPatronalAnexoIV) + '</td></tr>' : '') +
+              '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Ajustar Pró-labore"><td>IRRF s/ Pró-labore (Lei 15.270/2025)&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
               '<tr class="total-row"><td>Custo Total Mensal ME (' + fmtPct(me.cargaTotalMePct) + ')</td><td class="num">' + fmtMoney(me.custoTotalMeMensal) + '</td></tr>' +
-              '<tr class="net-row"><td>Líquido Mensal (Pró-labore + Lucro Isento)</td><td class="num">' + fmtMoney(me.liquidoMeMensal) + '</td></tr>' +
+              '<tr class="net-row"><td>Líquido Mensal no Bolso</td><td class="num">' + fmtMoney(me.liquidoMeMensal) + '</td></tr>' +
               '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(me.liquidoMeAnual) + '</strong></td></tr>' +
             '</tbody>' +
           '</table></div>' +
+          '<div class="callout neutral" style="margin-top:12px;margin-bottom:0;font-size:12px;">' +
+            '<div class="callout-title">💼 Composição do Líquido na ME (Fator R: ' + fmtPct(me.fatorRPct) + ')</div>' +
+            '<ul class="callout-list">' +
+              '<li><strong>Pró-labore bruto:</strong> ' + fmtMoney(me.proLabore) + ' &rarr; <strong>líquido ' + fmtMoney(me.proLaboreLiquido) + '</strong> (após INSS e IRRF).</li>' +
+              '<li><strong>Lucro distribuível isento:</strong> ' + fmtMoney(me.lucroDistribuivel) + ' (saldo pós-DAS/custos menos o pró-labore).</li>' +
+              (me.proLaboreLimitadoPeloSaldo ? '<li><strong>Atenção:</strong> o pró-labore foi limitado ao saldo disponível da ME (' + fmtMoney(me.saldoAntesRetirada) + ').</li>' : '') +
+            '</ul>' +
+          '</div>' +
         '</div>' +
       '</div>' +
 
@@ -1257,9 +1266,11 @@
             '<div class="field">' +
               '<label for="selModoProLabore">Estratégia de Pró-labore (ME)</label>' +
               '<select id="selModoProLabore">' +
-                '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (' + (prof.simplesNacional.anexoFixo ? ('Anexo ' + prof.simplesNacional.anexoFixo + ' · 1 SM') : (prof.simplesNacional.sujeitoFatorR ? 'Fator R · 28%' : 'Anexo III · 1 SM')) + ')</option>' +
-                '<option value="salario_minimo"' + (state.modoProLabore === 'salario_minimo' ? ' selected' : '') + '>1 Salário Mínimo (' + fmtMoney(state.salarioMinimo) + ')</option>' +
-                '<option value="custom"' + (state.modoProLabore === 'custom' ? ' selected' : '') + '>Informar manualmente</option>' +
+                '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (' + (prof.simplesNacional.anexoFixo ? ('Anexo ' + prof.simplesNacional.anexoFixo + ' · 1 SM') : (prof.simplesNacional.sujeitoFatorR ? 'Fator R · 28% + Lucro Isento' : 'Anexo III · 1 SM')) + ')</option>' +
+                '<option value="mesma_base_inss"' + (state.modoProLabore === 'mesma_base_inss' ? ' selected' : '') + '>Mesma base do meu INSS PF (' + fmtMoney(snap.inssCalc.selecionado.base) + ')</option>' +
+                '<option value="todo_saldo"' + (state.modoProLabore === 'todo_saldo' ? ' selected' : '') + '>Todo o saldo pós-DAS como Pró-labore</option>' +
+                '<option value="salario_minimo"' + (state.modoProLabore === 'salario_minimo' ? ' selected' : '') + '>1 Salário Mínimo fixo (' + fmtMoney(state.salarioMinimo) + ')</option>' +
+                '<option value="custom"' + (state.modoProLabore === 'custom' ? ' selected' : '') + '>Informar Pró-labore manualmente</option>' +
               '</select>' +
             '</div>' +
             (state.modoProLabore === 'custom'

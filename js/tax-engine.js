@@ -622,8 +622,11 @@
   }
 
   /**
-   * Calcula todos os custos da ME (Simples Nacional) incluindo DAS, Pró-labore, INSS 11%,
-   * IRRF s/ Pró-labore, honorários de contabilidade, e-CNPJ, alvará/taxas, conselho PJ e extras.
+   * Calcula todos os custos da ME (Simples Nacional) respeitando a ordem real:
+   *  1) Apura DAS (conforme Fator R: >= 28% Anexo III, < 28% Anexo V) e custos fixos da ME;
+   *  2) Apura o saldo líquido disponível na empresa antes da retirada do sócio;
+   *  3) Calcula o Pró-labore efetivo (limitado ao saldo disponível), INSS 11% (até o Teto),
+   *     IRRF s/ Pró-labore (Lei 15.270/2025) e o Lucro Distribuível Isento remanescente.
    */
   function calculateMeSimples(params) {
     var p = params || {};
@@ -635,34 +638,76 @@
 
     var sujeitoFatorR = p.sujeitoFatorR !== false;
     var anexoFixo = p.anexoFixo || null; // ex.: 'IV' para Advocacia
-    var modoProLabore = p.modoProLabore || 'fator_r_auto'; // 'fator_r_auto' | 'salario_minimo' | 'custom'
-    var proLabore;
+    var modoProLabore = p.modoProLabore || 'fator_r_auto'; // 'fator_r_auto' | 'mesma_base_inss' | 'todo_saldo' | 'salario_minimo' | 'custom'
 
-    if (modoProLabore === 'fator_r_auto') {
-      // Se sujeito ao Fator R, fixa em 28% do faturamento (mínimo 1 SM) para garantir Anexo III (6%)
-      if (sujeitoFatorR && !anexoFixo) {
-        proLabore = faturamentoMensal > 0 ? round2(Math.max(salarioMinimo, faturamentoMensal * 0.28)) : 0;
+    // Custos fixos e operacionais da ME (todos editáveis)
+    var contadorMensal = round2(Math.max(0, isFinite(Number(p.contadorMensal)) ? Number(p.contadorMensal) : 350.00));
+    var certificadoDigitalMensal = round2(Math.max(0, isFinite(Number(p.certificadoDigitalMensal)) ? Number(p.certificadoDigitalMensal) : 20.00));
+    var taxasPrefeituraMensal = round2(Math.max(0, isFinite(Number(p.taxasPrefeituraMensal)) ? Number(p.taxasPrefeituraMensal) : 25.00));
+    var conselhoPjMensal = round2(Math.max(0, isFinite(Number(p.conselhoPjMensal)) ? Number(p.conselhoPjMensal) : 55.00));
+    var outrosCustosPjMensal = round2(Math.max(0, isFinite(Number(p.outrosCustosPjMensal)) ? Number(p.outrosCustosPjMensal) : 0.00));
+    var totalCustosFixosPj = round2(contadorMensal + certificadoDigitalMensal + taxasPrefeituraMensal + conselhoPjMensal + outrosCustosPjMensal);
+
+    // Pró-labore desejado conforme a estratégia escolhida
+    var proLaboreDesejado = 0;
+    if (faturamentoMensal > 0) {
+      if (modoProLabore === 'fator_r_auto') {
+        if (sujeitoFatorR && !anexoFixo) {
+          proLaboreDesejado = round2(Math.max(salarioMinimo, faturamentoMensal * 0.28));
+        } else {
+          proLaboreDesejado = salarioMinimo;
+        }
+      } else if (modoProLabore === 'mesma_base_inss') {
+        proLaboreDesejado = round2(Math.max(salarioMinimo, Number(p.inssBasePf) || salarioMinimo));
+      } else if (modoProLabore === 'salario_minimo') {
+        proLaboreDesejado = salarioMinimo;
+      } else if (modoProLabore === 'custom') {
+        proLaboreDesejado = round2(Math.max(salarioMinimo, Number(p.proLaboreCustom) || salarioMinimo));
+      } else if (modoProLabore === 'todo_saldo') {
+        proLaboreDesejado = faturamentoMensal; // será limitado ao saldo disponível após DAS + custos
       } else {
-        // Atividades no Anexo III direto (Contabilidade · § 5º-B XIV) ou Anexo IV (Advocacia · § 5º-C VII) podem usar 1 SM de pró-labore
-        proLabore = faturamentoMensal > 0 ? salarioMinimo : 0;
+        proLaboreDesejado = salarioMinimo;
       }
-    } else if (modoProLabore === 'salario_minimo') {
-      proLabore = faturamentoMensal > 0 ? salarioMinimo : 0;
-    } else {
-      proLabore = faturamentoMensal > 0 ? round2(Math.max(salarioMinimo, Number(p.proLaboreCustom) || salarioMinimo)) : 0;
     }
 
-    // Limita pró-labore ao próprio faturamento para cenários muito baixos
-    if (faturamentoMensal > 0 && proLabore > faturamentoMensal) {
-      proLabore = faturamentoMensal;
+    function avaliarAnexo(anexoTeste) {
+      var sInfo = calculateSimplesAliquota(rbt12, anexoTeste);
+      var das = round2(faturamentoMensal * (sInfo.aliqEfetivaPct / 100));
+      var saldoDisp = round2(Math.max(0, faturamentoMensal - das - totalCustosFixosPj));
+      var maxPl = anexoTeste === 'IV' ? round2(saldoDisp / 1.20) : saldoDisp;
+      var pl = modoProLabore === 'todo_saldo'
+        ? maxPl
+        : round2(Math.min(proLaboreDesejado, maxPl));
+      var frPct = faturamentoMensal > 0 ? round2((pl / faturamentoMensal) * 100) : 0;
+      var atingeFr = !sujeitoFatorR || frPct >= 28.0;
+      var anexoDerivado = anexoFixo ? anexoFixo : (atingeFr ? 'III' : 'V');
+      return {
+        anexoTeste: anexoTeste,
+        anexoDerivado: anexoDerivado,
+        simplesInfo: sInfo,
+        dasMensal: das,
+        saldoAntesRetirada: saldoDisp,
+        maxProLabore: maxPl,
+        proLabore: pl,
+        fatorRPct: frPct,
+        atingeFatorR: atingeFr
+      };
     }
 
-    var fatorRPct = faturamentoMensal > 0 ? round2((proLabore / faturamentoMensal) * 100) : 0;
-    var atingeFatorR = !sujeitoFatorR || fatorRPct >= 28.0;
-    var anexo = anexoFixo ? anexoFixo : (atingeFatorR ? 'III' : 'V');
+    var anexoInicial = anexoFixo ? anexoFixo : 'III';
+    var res = avaliarAnexo(anexoInicial);
+    if (res.anexoDerivado !== res.anexoTeste) {
+      res = avaliarAnexo(res.anexoDerivado);
+    }
 
-    var simplesInfo = calculateSimplesAliquota(rbt12, anexo);
-    var dasMensal = round2(faturamentoMensal * (simplesInfo.aliqEfetivaPct / 100));
+    var anexo = res.anexoTeste;
+    var simplesInfo = res.simplesInfo;
+    var dasMensal = res.dasMensal;
+    var saldoAntesRetirada = res.saldoAntesRetirada;
+    var proLabore = res.proLabore;
+    var fatorRPct = res.fatorRPct;
+    var atingeFatorR = res.atingeFatorR;
+    var proLaboreLimitadoPeloSaldo = modoProLabore !== 'todo_saldo' && faturamentoMensal > 0 && (proLaboreDesejado > res.maxProLabore + 0.01);
 
     // INSS retido sobre Pró-labore: 11% limitado ao Teto do INSS
     var baseInssProLabore = round2(Math.min(tetoInss, proLabore));
@@ -679,14 +724,9 @@
     });
     var irrfProLabore = irrfCalc.impostoDevido;
 
-    // Custos fixos e operacionais da ME (todos editáveis com valores médios realistas)
-    var contadorMensal = round2(Math.max(0, isFinite(Number(p.contadorMensal)) ? Number(p.contadorMensal) : 350.00));
-    var certificadoDigitalMensal = round2(Math.max(0, isFinite(Number(p.certificadoDigitalMensal)) ? Number(p.certificadoDigitalMensal) : 20.00));
-    var taxasPrefeituraMensal = round2(Math.max(0, isFinite(Number(p.taxasPrefeituraMensal)) ? Number(p.taxasPrefeituraMensal) : 25.00));
-    var conselhoPjMensal = round2(Math.max(0, isFinite(Number(p.conselhoPjMensal)) ? Number(p.conselhoPjMensal) : 55.00));
-    var outrosCustosPjMensal = round2(Math.max(0, isFinite(Number(p.outrosCustosPjMensal)) ? Number(p.outrosCustosPjMensal) : 0.00));
+    var proLaboreLiquido = round2(Math.max(0, proLabore - inssProLabore - irrfProLabore));
+    var lucroDistribuivel = round2(Math.max(0, saldoAntesRetirada - proLabore - cppPatronalAnexoIV));
 
-    var totalCustosFixosPj = round2(contadorMensal + certificadoDigitalMensal + taxasPrefeituraMensal + conselhoPjMensal + outrosCustosPjMensal);
     var totalTributosMe = round2(dasMensal + inssProLabore + cppPatronalAnexoIV + irrfProLabore);
     var custoTotalMeMensal = round2(totalTributosMe + totalCustosFixosPj);
     var liquidoMeMensal = round2(faturamentoMensal - custoTotalMeMensal);
@@ -698,12 +738,18 @@
       sujeitoFatorR: sujeitoFatorR,
       anexoFixo: anexoFixo,
       modoProLabore: modoProLabore,
+      saldoAntesRetirada: saldoAntesRetirada,
+      proLaboreDesejado: proLaboreDesejado,
       proLabore: proLabore,
+      proLaboreLiquido: proLaboreLiquido,
+      lucroDistribuivel: lucroDistribuivel,
+      proLaboreLimitadoPeloSaldo: proLaboreLimitadoPeloSaldo,
       fatorRPct: fatorRPct,
       atingeFatorR: atingeFatorR,
       anexo: anexo,
       simplesInfo: simplesInfo,
       dasMensal: dasMensal,
+      baseInssProLabore: baseInssProLabore,
       inssProLabore: inssProLabore,
       cppPatronalAnexoIV: cppPatronalAnexoIV,
       irrfProLabore: irrfProLabore,
@@ -784,6 +830,7 @@
       rbt12: p.rbt12 || (faturamentoMensal * 12),
       salarioMinimo: p.salarioMinimo,
       tetoInss: p.tetoInss,
+      inssBasePf: inssCalc.selecionado.base,
       sujeitoFatorR: p.sujeitoFatorR,
       anexoFixo: p.anexoFixo,
       modoProLabore: p.modoProLabore,

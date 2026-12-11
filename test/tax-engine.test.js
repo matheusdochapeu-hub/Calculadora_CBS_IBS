@@ -306,4 +306,68 @@ test('14. Advocacia no Simples Nacional usa Anexo IV (4,5%) + CPP Patronal 20% f
   assert.strictEqual(meAdv.cppPatronalAnexoIV, 348.80); // 20% de 1744
 });
 
+test('15. ME: Fator R sobre saldo disponível, pró-labore manual (R$ 5.500), mesma base INSS PF e todo saldo', () => {
+  // Caso validado: Faturamento R$ 7.000, Pró-labore R$ 5.500 -> Fator R 78,57% -> Anexo III (6%)
+  // DAS R$ 420,00 | INSS 11% R$ 605,00 | IRRF Lei 15.270/2025 R$ 190,47
+  const meManual = TE.calculateMeSimples({
+    ano: 2027,
+    faturamentoMensal: 7000.00,
+    salarioMinimo: 1744.00,
+    tetoInss: 8930.00,
+    sujeitoFatorR: true,
+    modoProLabore: 'custom',
+    proLaboreCustom: 5500.00,
+    contadorMensal: 250.00,
+    certificadoDigitalMensal: 20.00,
+    taxasPrefeituraMensal: 25.00,
+    conselhoPjMensal: 55.00
+  });
+  assert.strictEqual(meManual.anexo, 'III');
+  assert.strictEqual(meManual.fatorRPct, 78.57);
+  assert.strictEqual(meManual.dasMensal, 420.00);
+  assert.strictEqual(meManual.saldoAntesRetirada, 6230.00); // 7000 - 420 - 350
+  assert.strictEqual(meManual.proLabore, 5500.00);
+  assert.strictEqual(meManual.inssProLabore, 605.00);
+  assert.strictEqual(meManual.irrfProLabore, 190.47);
+  assert.strictEqual(meManual.lucroDistribuivel, 730.00); // 6230 - 5500
+  assert.strictEqual(TE.round2(meManual.proLaboreLiquido + meManual.lucroDistribuivel), meManual.liquidoMeMensal);
+
+  // Modo "todo_saldo": 100% do saldo pós-DAS e custos fixos vira pró-labore (lucro distribuível = 0)
+  const meTodo = TE.calculateMeSimples({
+    ano: 2027,
+    faturamentoMensal: 7000.00,
+    salarioMinimo: 1744.00,
+    tetoInss: 8930.00,
+    sujeitoFatorR: true,
+    modoProLabore: 'todo_saldo',
+    contadorMensal: 250.00,
+    certificadoDigitalMensal: 20.00,
+    taxasPrefeituraMensal: 25.00,
+    conselhoPjMensal: 55.00
+  });
+  assert.strictEqual(meTodo.proLabore, 6230.00);
+  assert.strictEqual(meTodo.lucroDistribuivel, 0);
+  assert.strictEqual(meTodo.inssProLabore, 685.30); // 11% de 6230
+  assert.ok(meTodo.irrfProLabore > 400);
+
+  // Modo "mesma_base_inss": usa exatamente a base escolhida no INSS PF (ex.: R$ 3.600)
+  const meIgualInss = TE.calculateMeSimples({
+    ano: 2027,
+    faturamentoMensal: 7000.00,
+    salarioMinimo: 1744.00,
+    tetoInss: 8930.00,
+    inssBasePf: 3600.00,
+    sujeitoFatorR: true,
+    modoProLabore: 'mesma_base_inss',
+    contadorMensal: 250.00,
+    certificadoDigitalMensal: 20.00,
+    taxasPrefeituraMensal: 25.00,
+    conselhoPjMensal: 55.00
+  });
+  assert.strictEqual(meIgualInss.proLabore, 3600.00);
+  assert.strictEqual(meIgualInss.inssProLabore, 396.00); // 11% de 3600
+  assert.strictEqual(meIgualInss.irrfProLabore, 0); // isento até R$ 5.000
+  assert.strictEqual(meIgualInss.anexo, 'III'); // 3600/7000 = 51,43% >= 28%
+});
+
 console.log(`\nResumo: ${passed} teste(s) aprovado(s).\n`);
