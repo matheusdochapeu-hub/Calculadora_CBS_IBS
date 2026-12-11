@@ -1,13 +1,13 @@
 /**
- * Contador de acessos oculto com barreira de senha (SHA-256 + salt) e
- * bloqueio progressivo anti-força-bruta (visível apenas para o desenvolvedor).
+ * Contador global de acessos 100% invisível para visitantes comuns.
  *
- * - Usa o serviço gratuito Abacus (https://abacus.jasoncameron.dev):
- *     Namespace: calculadora-cbs-ibs-mrr | Key: acessos
- * - A senha NÃO fica gravada em texto puro no código — apenas seu hash SHA-256 com salt.
- * - Bloqueio progressivo após 3 erros consecutivos (30s -> 2min -> 10min).
- * - Sessão liberada apenas na aba atual (sessionStorage) e removida ao clicar em "Sair".
- * - Parâmetro ?dev=... é limpo imediatamente da barra de endereço (history.replaceState).
+ * - Registra métricas globais no serviço Abacus (https://abacus.jasoncameron.dev):
+ *     • acessos (visitantes únicos/navegador/dia em produção)
+ *     • views   (aberturas totais de página em produção)
+ * - NENHUMA tela de senha, botão ou atalho aparece para o usuário comum.
+ * - O painel só é liberado via link privado com a chave correta (?dev=CHAVE),
+ *   validada por hash SHA-256 com salt + bloqueio silencioso anti-força-bruta.
+ * - O parâmetro ?dev=... é removido imediatamente da barra de endereço (history.replaceState).
  */
 (function () {
   'use strict';
@@ -18,7 +18,6 @@
     keyUnicos: 'acessos',
     keyTotais: 'views',
     paramDev: 'dev',
-    sequenciaAtalho: 'dev',
     LOCAL_HIT_KEY: 'calc_cbs_ibs_ultimo_hit',
     DEV_SESSION_KEY: 'calc_cbs_ibs_dev_auth_v1',
     DEV_LOCK_KEY: 'calc_cbs_ibs_dev_lock_v1',
@@ -27,9 +26,7 @@
   };
 
   var statsMemoria = { unicos: null, totais: null };
-  var lockTimer = null;
 
-  /* ---------- SHA-256 (Web Crypto + fallback puro para HTTP local) ---------- */
   function sha256Fallback(str) {
     var bytes = new TextEncoder().encode(str);
     var K = [
@@ -94,15 +91,6 @@
     return diff === 0;
   }
 
-  function verificarSenha(rawPass) {
-    var clean = String(rawPass || '').trim();
-    if (!clean) return Promise.resolve(false);
-    return sha256Hex(CFG.DEV_SALT + clean).then(function (hex) {
-      return timingSafeEqual(hex, CFG.DEV_HASH_SHA256);
-    });
-  }
-
-  /* ---------- Controle anti-força-bruta ---------- */
   function readLock() {
     try {
       var obj = JSON.parse(localStorage.getItem(CFG.DEV_LOCK_KEY) || '{}');
@@ -115,24 +103,16 @@
     }
   }
 
-  function writeLock(data) {
-    try { localStorage.setItem(CFG.DEV_LOCK_KEY, JSON.stringify(data)); } catch (_) {}
-  }
-
-  function registerFail() {
+  function registerFailSilent() {
     var st = readLock();
     st.fails += 1;
-    var waitSec = 0;
-    if (st.fails === 3) waitSec = 30;
-    else if (st.fails === 4) waitSec = 120;
-    else if (st.fails >= 5) waitSec = 600;
+    var waitSec = st.fails >= 5 ? 600 : (st.fails === 4 ? 120 : (st.fails === 3 ? 30 : 0));
     st.until = waitSec > 0 ? (Date.now() + waitSec * 1000) : 0;
-    writeLock(st);
-    return st;
+    try { localStorage.setItem(CFG.DEV_LOCK_KEY, JSON.stringify(st)); } catch (_) {}
   }
 
   function resetLock() {
-    writeLock({ fails: 0, until: 0 });
+    try { localStorage.setItem(CFG.DEV_LOCK_KEY, JSON.stringify({ fails: 0, until: 0 })); } catch (_) {}
   }
 
   function isSessionAuth() {
@@ -146,7 +126,16 @@
     } catch (_) {}
   }
 
-  /* ---------- Abacus (100% contagem global na nuvem) ---------- */
+  function verificarChave(rawPass) {
+    var st = readLock();
+    if (st.until > Date.now()) return Promise.resolve(false);
+    var clean = String(rawPass || '').trim();
+    if (!clean) return Promise.resolve(false);
+    return sha256Hex(CFG.DEV_SALT + clean).then(function (hex) {
+      return timingSafeEqual(hex, CFG.DEV_HASH_SHA256);
+    });
+  }
+
   function endpoint(acao, key) {
     return CFG.base + '/' + acao + '/' + encodeURIComponent(CFG.namespace) + '/' + encodeURIComponent(key);
   }
@@ -209,92 +198,6 @@
     });
   }
 
-  /* ---------- Modal de Autenticação do Desenvolvedor ---------- */
-  function openDevAuthModal() {
-    var backdrop = document.getElementById('devAuthModalBackdrop');
-    if (!backdrop) return;
-    var inp = document.getElementById('inpDevPass');
-    var err = document.getElementById('devAuthErr');
-    if (inp) inp.value = '';
-    if (err) { err.textContent = ''; err.classList.add('hidden'); }
-    backdrop.classList.remove('hidden');
-    document.documentElement.classList.add('modal-open');
-    document.body.classList.add('modal-open');
-    updateLockUi();
-    if (inp && !inp.disabled) setTimeout(function () { inp.focus(); }, 60);
-  }
-
-  function closeDevAuthModal() {
-    var backdrop = document.getElementById('devAuthModalBackdrop');
-    if (backdrop) backdrop.classList.add('hidden');
-    clearInterval(lockTimer);
-    lockTimer = null;
-    if (!document.querySelector('.modal-backdrop:not(.hidden)')) {
-      document.documentElement.classList.remove('modal-open');
-      document.body.classList.remove('modal-open');
-      document.body.style.top = '';
-    }
-  }
-
-  function updateLockUi() {
-    clearInterval(lockTimer);
-    var inp = document.getElementById('inpDevPass');
-    var btn = document.getElementById('btnSubmitDevAuth');
-    var err = document.getElementById('devAuthErr');
-    function tick() {
-      var st = readLock();
-      var rem = Math.ceil((st.until - Date.now()) / 1000);
-      if (rem > 0) {
-        if (inp) inp.disabled = true;
-        if (btn) btn.disabled = true;
-        if (err) {
-          err.textContent = '🔒 Muitas tentativas incorretas. Aguarde ' + rem + 's para tentar novamente.';
-          err.classList.remove('hidden');
-        }
-      } else {
-        if (inp) inp.disabled = false;
-        if (btn) btn.disabled = false;
-        clearInterval(lockTimer);
-        lockTimer = null;
-      }
-    }
-    tick();
-    var stNow = readLock();
-    if (stNow.until > Date.now()) {
-      lockTimer = setInterval(tick, 1000);
-    }
-  }
-
-  function handleDevAuthSubmit() {
-    var st = readLock();
-    if (st.until > Date.now()) {
-      updateLockUi();
-      return;
-    }
-    var inp = document.getElementById('inpDevPass');
-    var err = document.getElementById('devAuthErr');
-    var val = inp ? inp.value : '';
-    verificarSenha(val).then(function (ok) {
-      if (ok) {
-        resetLock();
-        setSessionAuth(true);
-        closeDevAuthModal();
-        abrirPainelAutenticado();
-      } else {
-        var after = registerFail();
-        if (after.until > Date.now()) {
-          updateLockUi();
-        } else if (err) {
-          var rest = Math.max(0, 3 - after.fails);
-          err.textContent = '❌ Senha incorreta. ' + (rest > 0 ? ('Restam ' + rest + ' tentativa(s) antes do bloqueio temporário.') : '');
-          err.classList.remove('hidden');
-        }
-        if (inp) { inp.value = ''; if (!inp.disabled) inp.focus(); }
-      }
-    });
-  }
-
-  /* ---------- Painel do Desenvolvedor (somente autenticado · 100% global) ---------- */
   function mostrarPainel(stats) {
     var painel = document.getElementById('dev-contador');
     if (!painel) {
@@ -313,7 +216,7 @@
       '<span class="dev-contador-local" title="Total de aberturas de página no mundo inteiro">únicos · <strong style="color:#fff;">' + nTotais + '</strong> aberturas</span>' +
       localBadge +
       '<button type="button" class="dev-contador-btn" data-dev-refresh aria-label="Atualizar" title="Atualizar contagem global">↻</button>' +
-      '<button type="button" class="dev-contador-btn" data-dev-logout aria-label="Trancar e sair" title="Trancar Modo Dev">🔒</button>';
+      '<button type="button" class="dev-contador-btn" data-dev-logout aria-label="Trancar e sair" title="Sair do Modo Dev">🔒</button>';
     painel.style.display = 'flex';
 
     var btnRef = painel.querySelector('[data-dev-refresh]');
@@ -343,14 +246,6 @@
     });
   }
 
-  function solicitarAcessoDev() {
-    if (isSessionAuth()) {
-      abrirPainelAutenticado();
-    } else {
-      openDevAuthModal();
-    }
-  }
-
   function limparParamDevDaUrl() {
     try {
       var u = new URL(window.location.href);
@@ -369,88 +264,27 @@
     } catch (_) {}
   }
 
-  function instalarAtalhosEEventos() {
-    // Eventos do modal de senha
-    document.addEventListener('click', function (e) {
-      var t = e.target;
-      if (!t || !t.closest) return;
-      if (t.closest('[data-close-dev-auth]') || t.id === 'devAuthModalBackdrop') {
-        closeDevAuthModal();
-      } else if (t.closest('#btnSubmitDevAuth')) {
-        handleDevAuthSubmit();
-      }
-    });
-
-    document.addEventListener('keydown', function (e) {
-      var authModal = document.getElementById('devAuthModalBackdrop');
-      if (authModal && !authModal.classList.contains('hidden')) {
-        if (e.key === 'Escape') { closeDevAuthModal(); return; }
-        if (e.key === 'Enter' && e.target && e.target.id === 'inpDevPass') {
-          e.preventDefault();
-          handleDevAuthSubmit();
-        }
-        return;
-      }
-
-      if (document.body.classList.contains('modal-open')) return;
-      var tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
-      if (e.key && e.key.length === 1) {
-        keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-CFG.sequenciaAtalho.length);
-        if (keyBuffer === CFG.sequenciaAtalho) {
-          keyBuffer = '';
-          solicitarAcessoDev();
-        }
-      }
-    });
-
-    // 5 toques rápidos no logo (celular / desktop)
-    var logo = document.querySelector('.brand-logo');
-    if (logo) {
-      var taps = 0;
-      var tapTimer = null;
-      logo.addEventListener('click', function () {
-        taps += 1;
-        clearTimeout(tapTimer);
-        if (taps >= 5) {
-          taps = 0;
-          solicitarAcessoDev();
-        } else {
-          tapTimer = setTimeout(function () { taps = 0; }, 1600);
-        }
-      });
-    }
-  }
-
-  var keyBuffer = '';
-
   function iniciar() {
     registrarVisitaGlobal().then(function (res) {
       statsMemoria = res;
       if (isSessionAuth()) abrirPainelAutenticado();
     });
 
-    instalarAtalhosEEventos();
-
     try {
       var sp = new URLSearchParams(window.location.search);
-      var temDevUrl = sp.has(CFG.paramDev) || window.location.hash === '#dev';
-      var tokenUrl = sp.get(CFG.paramDev) || '';
-      if (temDevUrl) {
+      if (sp.has(CFG.paramDev) || window.location.hash === '#dev') {
+        var tokenUrl = sp.get(CFG.paramDev) || '';
         limparParamDevDaUrl();
         if (tokenUrl) {
-          verificarSenha(tokenUrl).then(function (ok) {
+          verificarChave(tokenUrl).then(function (ok) {
             if (ok) {
               resetLock();
               setSessionAuth(true);
               abrirPainelAutenticado();
             } else {
-              registerFail();
-              openDevAuthModal();
+              registerFailSilent();
             }
           });
-        } else {
-          solicitarAcessoDev();
         }
       }
     } catch (_) {}
