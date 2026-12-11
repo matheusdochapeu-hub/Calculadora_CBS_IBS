@@ -995,6 +995,45 @@ input:focus, select:focus {
   box-shadow: var(--shadow-soft);
 }
 
+.kpi.kpi-jump {
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.kpi.kpi-jump:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary);
+}
+
+.kpi.kpi-jump:active {
+  transform: translateY(0);
+}
+
+.kpi.kpi-jump:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.kpi.kpi-jump .kpi-lbl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.kpi-jump-cue {
+  font-size: 11px;
+  opacity: 0.58;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  flex-shrink: 0;
+}
+
+.kpi.kpi-jump:hover .kpi-jump-cue {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
 .kpi.green {
   background: linear-gradient(160deg, var(--success-soft), var(--success-soft2));
   border-color: var(--success-line);

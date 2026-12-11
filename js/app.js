@@ -616,23 +616,23 @@
           nanoBanner +
           testYearBanner +
           '<div class="kpi-grid">' +
-            '<div class="kpi primary">' +
-              '<div class="kpi-lbl">Faturamento Base</div>' +
+            '<div class="kpi primary kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="inpFaturamento" title="Clique para editar o faturamento ou notas">' +
+              '<div class="kpi-lbl"><span>Faturamento Base</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
               '<div class="kpi-val">' + fmtMoney(nt.valorServicoLiquido) + '</div>' +
               '<div class="kpi-sub">' + (state.inputMode === 'notas' ? (nt.quantidadeSelecionada + ' nota(s) selecionada(s)') : 'Valor líquido de descontos') + '</div>' +
             '</div>' +
-            '<div class="kpi red">' +
-              '<div class="kpi-lbl">Total ISS + CBS + IBS</div>' +
+            '<div class="kpi red kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="selAno" title="Clique para editar o ano e a regra de CBS/IBS">' +
+              '<div class="kpi-lbl"><span>Total ISS + CBS + IBS</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
               '<div class="kpi-val">' + fmtMoney(nt.totalImpostosNota) + '</div>' +
               '<div class="kpi-sub">Carga s/ notas: <strong>' + fmtPct(nt.cargaEfetivaNotaPct) + '</strong></div>' +
             '</div>' +
-            '<div class="kpi amber">' +
-              '<div class="kpi-lbl">Base CBS/IBS (pós-ISS)</div>' +
+            '<div class="kpi amber kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="inpIssAliq" title="Clique para editar o município e a alíquota de ISS">' +
+              '<div class="kpi-lbl"><span>Base CBS/IBS (pós-ISS)</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
               '<div class="kpi-val">' + fmtMoney(nt.baseCalculo) + '</div>' +
               '<div class="kpi-sub">ISS excluído: ' + fmtMoney(nt.issDeduzivelNaBc) + '</div>' +
             '</div>' +
-            '<div class="kpi green">' +
-              '<div class="kpi-lbl">Líquido das Notas</div>' +
+            '<div class="kpi green kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="inss" data-target="inpInssBase20" title="Clique para configurar o INSS">' +
+              '<div class="kpi-lbl"><span>Líquido das Notas</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
               '<div class="kpi-val">' + fmtMoney(nt.liquidoNota) + '</div>' +
               '<div class="kpi-sub">Antes do INSS e IRPF</div>' +
             '</div>' +
@@ -844,23 +844,23 @@
 
     panel.innerHTML =
       '<div class="kpi-grid cols-4">' +
-        '<div class="kpi primary">' +
-          '<div class="kpi-lbl">Faturamento Mensal</div>' +
+        '<div class="kpi primary kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="inpFaturamento" title="Clique para editar o faturamento ou notas">' +
+          '<div class="kpi-lbl"><span>Faturamento Mensal</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
           '<div class="kpi-val">' + fmtMoney(fat) + '</div>' +
           '<div class="kpi-sub">Anual: ' + fmtMoney(fat * 12) + '</div>' +
         '</div>' +
-        '<div class="kpi red">' +
-          '<div class="kpi-lbl">Total de Impostos</div>' +
+        '<div class="kpi red kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="consolidado" data-target="inpLivroCaixa" title="Clique para ajustar IRPF e Livro-Caixa">' +
+          '<div class="kpi-lbl"><span>Total de Impostos</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
           '<div class="kpi-val">' + fmtMoney(pf.totalTributos) + '</div>' +
           '<div class="kpi-sub"><strong>' + taxNamesLabel + '</strong><br>Carga efetiva: <strong>' + fmtPct(pf.cargaTotalPct) + '</strong></div>' +
         '</div>' +
-        '<div class="kpi amber">' +
-          '<div class="kpi-lbl">ISS + CBS + IBS</div>' +
+        '<div class="kpi amber kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="inss" data-target="inpInssBase20" title="Clique para configurar o INSS">' +
+          '<div class="kpi-lbl"><span>ISS + CBS + IBS</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
           '<div class="kpi-val">' + fmtMoney(nt.totalImpostosNota) + '</div>' +
           '<div class="kpi-sub">+ INSS ' + fmtMoney(pf.inss) + '</div>' +
         '</div>' +
-        '<div class="kpi green">' +
-          '<div class="kpi-lbl">Líquido no Bolso</div>' +
+        '<div class="kpi green kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="inpContador" title="Clique para comparar o líquido com ME">' +
+          '<div class="kpi-lbl"><span>Líquido no Bolso</span><span class="kpi-jump-cue" aria-hidden="true">✎</span></div>' +
           '<div class="kpi-val">' + fmtMoney(pf.liquidoMensal) + '</div>' +
           '<div class="kpi-sub">Anual: ' + fmtMoney(pf.liquidoAnual) + '</div>' +
         '</div>' +
@@ -1700,6 +1700,7 @@
             ? (document.getElementById('inpCustosExtrasPf') || document.getElementById('meCustosCard'))
             : (destId ? document.getElementById(destId) : null);
           if (!el && destId === 'inpIssAliq') el = document.getElementById('inpIssFixo') || document.getElementById('inpMuniSearch');
+          if (!el && destId === 'inpFaturamento') el = document.getElementById('inpNewNoteVal') || document.getElementById('inpNewNoteDesc');
           if (el) {
             try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
             el.classList.remove('field-flash');
@@ -1717,6 +1718,16 @@
         loadSimulationById(target.getAttribute('data-id'));
       } else if (action === 'del-sim') {
         deleteSimulationById(target.getAttribute('data-id'));
+      }
+    });
+
+    // Ativação via teclado (Enter/Espaço) para cards e linhas clicáveis
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var jumpEl = e.target && e.target.closest ? e.target.closest('[data-action="jump-edit"]') : null;
+      if (jumpEl) {
+        e.preventDefault();
+        jumpEl.click();
       }
     });
 
