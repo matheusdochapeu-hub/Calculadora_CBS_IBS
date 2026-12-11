@@ -831,6 +831,17 @@
     var segInss = pctOfFat(pf.inss);
     var segIrpf = pctOfFat(pf.irpf);
 
+    var taxNames = [];
+    if (pf.iss > 0) taxNames.push('ISS');
+    if (pf.cbs > 0) taxNames.push('CBS');
+    if (pf.ibs > 0) taxNames.push('IBS');
+    if (pf.inss > 0) taxNames.push('INSS');
+    if (state.incluirIrpf && pf.irpf > 0) taxNames.push('IRPF');
+    var taxNamesLabel = taxNames.length ? taxNames.join(' + ') : 'Sem tributos ativos';
+    if (state.incluirIrpf && pf.irpf === 0 && fat > 0) {
+      taxNamesLabel += ' (IRPF isento)';
+    }
+
     panel.innerHTML =
       '<div class="kpi-grid cols-4">' +
         '<div class="kpi primary">' +
@@ -841,7 +852,7 @@
         '<div class="kpi red">' +
           '<div class="kpi-lbl">Total de Impostos</div>' +
           '<div class="kpi-val">' + fmtMoney(pf.totalTributos) + '</div>' +
-          '<div class="kpi-sub">Carga efetiva: <strong>' + fmtPct(pf.cargaTotalPct) + '</strong></div>' +
+          '<div class="kpi-sub"><strong>' + taxNamesLabel + '</strong><br>Carga efetiva: <strong>' + fmtPct(pf.cargaTotalPct) + '</strong></div>' +
         '</div>' +
         '<div class="kpi amber">' +
           '<div class="kpi-lbl">ISS + CBS + IBS</div>' +
