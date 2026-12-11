@@ -516,6 +516,27 @@ h1, h2, h3 {
   color: inherit;
 }
 
+.callout-title {
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.callout-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.callout-list li {
+  line-height: 1.48;
+}
+
 /* ---------- Profession Selector (Clean & Mobile-Friendly) ---------- */
 .prof-grid {
   display: grid;

@@ -471,15 +471,24 @@
     var nanoBanner = '';
     if (nt.valorServicoLiquido > 0 && (nt.valorServicoLiquido * 12) <= TE.NANO_LIMIT_ANNUAL && r.ano <= 2028) {
       nanoBanner = '<div class="callout success">' +
-        '<strong>🌿 Faixa de Nanoempreendedor (LC 214/2025 + Ato Conjunto RFB/CGIBS nº 6/2026):</strong> ' +
-        'Com faturamento mensal de <strong>' + fmtMoney(nt.valorServicoLiquido) + '</strong> (' + fmtMoney(nt.valorServicoLiquido * 12) + '/ano ≤ R$ 40.500/ano), ' +
-        'a pessoa física pode ser enquadrada como <strong>Nanoempreendedora</strong>, ficando <strong>dispensada de CBS, IBS e CNPJ Técnico até 31/12/2028</strong> (salvo opção voluntária). ' +
-        'Abaixo mostramos o cálculo caso você opte ou ultrapasse o limite.' +
+        '<div class="callout-title">🌿 Faixa de Nanoempreendedor (LC 214/2025 · Ato RFB/CGIBS nº 6/2026)</div>' +
+        '<ul class="callout-list">' +
+          '<li>Faturamento simulado: <strong>' + fmtMoney(nt.valorServicoLiquido) + '/mês</strong> (' + fmtMoney(nt.valorServicoLiquido * 12) + '/ano ≤ limite de R$ 40.500/ano).</li>' +
+          '<li>Enquadrado como <strong>Nanoempreendedor</strong>, fica <strong>dispensado de CBS, IBS e CNPJ Técnico até 31/12/2028</strong> (salvo opção voluntária).</li>' +
+          '<li>Abaixo mostramos a simulação completa caso você opte pelo regime ou ultrapasse o limite.</li>' +
+        '</ul>' +
       '</div>';
     }
 
     var testYearBanner = r.schedule.isTestYear
-      ? '<div class="callout info"><strong>🧪 Ano-Teste 2026:</strong> Alíquotas oficiais do banco RTC da Receita Federal (0,90% CBS + 0,10% IBS UF). Conforme LC 214/2025, o recolhimento de 2026 é compensável ou dispensável se cumpridas as obrigações acessórias. Para o <strong>CNPJ Técnico</strong>, selecione <strong>2027</strong>.</div>'
+      ? '<div class="callout info">' +
+          '<div class="callout-title">🧪 Ano-Teste 2026 (Alíquotas Oficiais RFB)</div>' +
+          '<ul class="callout-list">' +
+            '<li>Alíquotas nominais do banco RTC: <strong>0,90% CBS</strong> + <strong>0,10% IBS Estadual</strong>.</li>' +
+            '<li>Recolhimento compensável ou dispensável se cumpridas as obrigações acessórias (LC 214/2025).</li>' +
+            '<li>Para simular a vigência efetiva do <strong>CNPJ Técnico</strong>, selecione <strong>2027</strong>.</li>' +
+          '</ul>' +
+        '</div>'
       : '';
 
     var issDetailField = '';
@@ -653,11 +662,13 @@
             '</table></div>' +
 
             '<div class="callout success" style="margin-top:12px;margin-bottom:0;">' +
-              '<strong>✨ Benefícios fiscais aplicados neste cálculo:</strong><br>' +
-              (r.reducaoCbsPct > 0
-                ? '• <strong>Redução de ' + r.reducaoCbsPct + '% (' + esc(prof.categoriaCurta) + '):</strong> você economiza <strong>' + fmtMoney(nt.economiaReducaoSetorial) + '</strong> neste cálculo em relação à alíquota cheia (' + fmtMoney(TE.round2(nt.cbsSemReducao + nt.ibsSemReducao)) + ').<br>'
-                : '• <strong>Alíquota padrão (0% de redução):</strong> atividade tributada integralmente na LC 214/2025 (cClassTrib 000001).<br>') +
-              '• <strong>Exclusão do ISS da base CBS/IBS (NfseService):</strong> você economiza <strong>' + fmtMoney(nt.economiaExclusaoIss) + '</strong> por não pagar imposto sobre imposto.' +
+              '<div class="callout-title">✨ Benefícios fiscais aplicados neste cálculo</div>' +
+              '<ul class="callout-list">' +
+                (r.reducaoCbsPct > 0
+                  ? '<li><strong>Redução de ' + r.reducaoCbsPct + '% (' + esc(prof.categoriaCurta) + '):</strong> economia de <strong>' + fmtMoney(nt.economiaReducaoSetorial) + '</strong> frente à alíquota cheia (' + fmtMoney(TE.round2(nt.cbsSemReducao + nt.ibsSemReducao)) + ').</li>'
+                  : '<li><strong>Alíquota padrão (0% de redução):</strong> atividade tributada integralmente na LC 214/2025 (cClassTrib 000001).</li>') +
+                '<li><strong>Exclusão do ISS da base CBS/IBS (NfseService):</strong> economia extra de <strong>' + fmtMoney(nt.economiaExclusaoIss) + '</strong> por não cobrar imposto sobre imposto.</li>' +
+              '</ul>' +
             '</div>' +
           '</div>' +
 
@@ -712,8 +723,12 @@
           '<button type="button" class="chip" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
         '</div>' +
         '<div class="callout info" style="margin-top:12px;margin-bottom:0;">' +
-          '<strong>📅 Regra de Pagamento:</strong> ' + dueNote + ' A guia GPS/Carnê (ou emissão pelo portal Meu INSS / SAL) usa o código <strong>' + inss.codigoSelecionado + '</strong>. ' +
-          'Diferença entre os dois planos na sua simulação atual: <strong>' + fmtMoney(inss.diferencaMensal) + '/mês</strong> (' + fmtMoney(inss.diferencaAnual) + '/ano).' +
+          '<div class="callout-title">📅 Regra de Pagamento do INSS</div>' +
+          '<ul class="callout-list">' +
+            '<li>' + dueNote + '</li>' +
+            '<li>Guia GPS/Carnê (ou emissão pelo portal Meu INSS / SAL): código <strong>' + inss.codigoSelecionado + '</strong>.</li>' +
+            '<li>Diferença entre os dois planos nesta simulação: <strong>' + fmtMoney(inss.diferencaMensal) + '/mês</strong> (' + fmtMoney(inss.diferencaAnual) + '/ano).</li>' +
+          '</ul>' +
         '</div>' +
       '</div>' +
 
@@ -906,11 +921,14 @@
                 '<div class="hint">R$ 189,59 por dependente/mês</div>' +
               '</div>' +
             '</div>' +
-            '<div class="callout neutral" style="margin-bottom:0;font-size:12px;">' +
-              '<strong>Apuração IRPF atual:</strong> ' + esc(pf.irpfDetalhes.faixaLei15270) + '<br>' +
-              'Rendimento pós Livro-Caixa: <strong>' + fmtMoney(pf.irpfDetalhes.rendimentoAposLivroCaixa) + '</strong> · ' +
-              'Dedução (' + (pf.irpfDetalhes.usaSimplificado ? 'Desconto Simplificado' : 'INSS + Dependentes') + '): <strong>' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong> · ' +
-              'IRPF Devido: <strong>' + fmtMoney(pf.irpfDetalhes.impostoDevido) + '</strong>' +
+            '<div class="callout neutral" style="margin-bottom:0;font-size:12.5px;">' +
+              '<div class="callout-title">🧾 Resumo da Apuração IRPF</div>' +
+              '<ul class="callout-list">' +
+                '<li>Faixa atual: <strong>' + esc(pf.irpfDetalhes.faixaLei15270) + '</strong>.</li>' +
+                '<li>Rendimento após Livro-Caixa: <strong>' + fmtMoney(pf.irpfDetalhes.rendimentoAposLivroCaixa) + '</strong>.</li>' +
+                '<li>Dedução aplicada (' + (pf.irpfDetalhes.usaSimplificado ? 'Desconto Simplificado' : 'INSS + Dependentes') + '): <strong>' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong>.</li>' +
+                '<li>IRPF devido estimado: <strong>' + fmtMoney(pf.irpfDetalhes.impostoDevido) + '</strong>.</li>' +
+              '</ul>' +
             '</div>' +
           '</div>' +
 
@@ -1040,8 +1058,12 @@
             '<h2 class="card-title">⚙️ Personalize Todos os Custos da ME</h2>' +
             '<span class="badge amber">Valores médios editáveis</span>' +
           '</div>' +
-          '<div class="callout info" style="font-size:12px;">' +
-            '<strong>📌 Regra do Simples para ' + esc(prof.nome) + ':</strong> ' + esc(prof.simplesNacional.notaFatorR) +
+          '<div class="callout info" style="font-size:12.5px;">' +
+            '<div class="callout-title">📌 Regra do Simples Nacional · ' + esc(prof.nome) + '</div>' +
+            '<ul class="callout-list">' +
+              '<li>' + esc(prof.simplesNacional.notaFatorR) + '</li>' +
+              '<li>Enquadramento atual na simulação: <strong>Anexo ' + me.anexo + '</strong> (alíquota efetiva DAS: <strong>' + fmtPct(me.simplesInfo.aliqEfetivaPct) + '</strong>).</li>' +
+            '</ul>' +
           '</div>' +
 
           '<div class="field">' +
@@ -1116,11 +1138,16 @@
             '<span class="legend-item"><span class="legend-dot" style="background:var(--success);"></span>Custo ME (Simples + Contador + Taxas)</span>' +
           '</div>' +
           curveRowsHtml +
-          '<div class="callout neutral" style="margin-top:12px;margin-bottom:0;font-size:12px;">' +
-            '<strong>Atenção ao IRPF:</strong> ' +
-            (state.incluirIrpf
-              ? 'O comparativo acima <strong>inclui o IRPF/Carnê-Leão</strong> na PF (com Livro-Caixa de ' + fmtMoney(state.livroCaixaMensal) + ' e isenção Lei 15.270 até R$ 5.000). Você pode ajustar ou desativar na aba <strong>Consolidado</strong>.'
-              : 'O IRPF está <strong>desativado</strong> no momento. Ative-o na aba <strong>Consolidado</strong> para incluir o impacto do Carnê-Leão na comparação PF vs ME.') +
+          '<div class="callout neutral" style="margin-top:12px;margin-bottom:0;font-size:12.5px;">' +
+            '<div class="callout-title">⚠️ Atenção ao IRPF no Comparativo</div>' +
+            '<ul class="callout-list">' +
+              (state.incluirIrpf
+                ? '<li>O comparativo <strong>inclui o IRPF / Carnê-Leão</strong> na PF (isenção Lei 15.270 até R$ 5.000/mês).</li>' +
+                  '<li>Livro-Caixa considerado: <strong>' + fmtMoney(state.livroCaixaMensal) + '/mês</strong>.</li>' +
+                  '<li>Você pode ajustar o Livro-Caixa ou desativar o IRPF na aba <strong>Consolidado</strong>.</li>'
+                : '<li>O IRPF está <strong>desativado</strong> neste comparativo.</li>' +
+                  '<li>Ative-o na aba <strong>Consolidado</strong> para incluir o impacto do Carnê-Leão na comparação PF × ME.</li>') +
+            '</ul>' +
           '</div>' +
         '</div>' +
       '</div>';
