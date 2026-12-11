@@ -15,19 +15,18 @@
   var CFG = {
     base: 'https://abacus.jasoncameron.dev',
     namespace: 'calculadora-cbs-ibs-mrr',
-    key: 'acessos',
+    keyUnicos: 'acessos',
+    keyTotais: 'views',
     paramDev: 'dev',
     sequenciaAtalho: 'dev',
-    CONTAR_UMA_VEZ_POR_DIA: true,
     LOCAL_HIT_KEY: 'calc_cbs_ibs_ultimo_hit',
-    LOCAL_VIEWS_KEY: 'calc_cbs_ibs_views_locais',
     DEV_SESSION_KEY: 'calc_cbs_ibs_dev_auth_v1',
     DEV_LOCK_KEY: 'calc_cbs_ibs_dev_lock_v1',
     DEV_SALT: 'calc-cbs-ibs-dev-v1::',
     DEV_HASH_SHA256: 'af5671453dea2c7776437c1c513cdba6541f7adc4df0714f41b2ee83b7c9eeca'
   };
 
-  var totalMemoria = null;
+  var statsMemoria = { unicos: null, totais: null };
   var lockTimer = null;
 
   /* ---------- SHA-256 (Web Crypto + fallback puro para HTTP local) ---------- */
@@ -147,9 +146,9 @@
     } catch (_) {}
   }
 
-  /* ---------- Abacus + Contagem local ---------- */
-  function endpoint(acao) {
-    return CFG.base + '/' + acao + '/' + encodeURIComponent(CFG.namespace) + '/' + encodeURIComponent(CFG.key);
+  /* ---------- Abacus (100% contagem global na nuvem) ---------- */
+  function endpoint(acao, key) {
+    return CFG.base + '/' + acao + '/' + encodeURIComponent(CFG.namespace) + '/' + encodeURIComponent(key);
   }
 
   function isLocalhost() {
@@ -161,24 +160,8 @@
     }
   }
 
-  function contarLocal() {
-    try {
-      var n = parseInt(localStorage.getItem(CFG.LOCAL_VIEWS_KEY) || '0', 10) || 0;
-      n += 1;
-      localStorage.setItem(CFG.LOCAL_VIEWS_KEY, String(n));
-      return n;
-    } catch (_) {
-      return 1;
-    }
-  }
-
-  function lerLocal() {
-    try { return parseInt(localStorage.getItem(CFG.LOCAL_VIEWS_KEY) || '0', 10) || 0; } catch (_) { return 0; }
-  }
-
-  function deveContarGlobal() {
+  function deveContarUnicoHoje() {
     if (isLocalhost()) return false;
-    if (!CFG.CONTAR_UMA_VEZ_POR_DIA) return true;
     try {
       var hoje = new Date().toISOString().slice(0, 10);
       var marca = localStorage.getItem(CFG.LOCAL_HIT_KEY);
@@ -195,8 +178,8 @@
     return d.value < 0 ? 0 : d.value;
   }
 
-  function consultarAbacus(acao) {
-    return fetch(endpoint(acao), { cache: 'no-store' })
+  function consultarAbacus(acao, key) {
+    return fetch(endpoint(acao, key), { cache: 'no-store' })
       .then(function (r) {
         if (r.status === 404) return { value: 0 };
         return r.ok ? r.json() : null;
@@ -205,10 +188,25 @@
       .catch(function () { return null; });
   }
 
-  function registrarVisita() {
-    contarLocal();
-    var acao = deveContarGlobal() ? 'hit' : 'get';
-    return consultarAbacus(acao);
+  function registrarVisitaGlobal() {
+    var local = isLocalhost();
+    var acaoUnicos = deveContarUnicoHoje() ? 'hit' : 'get';
+    var acaoTotais = local ? 'get' : 'hit';
+    return Promise.all([
+      consultarAbacus(acaoUnicos, CFG.keyUnicos),
+      consultarAbacus(acaoTotais, CFG.keyTotais)
+    ]).then(function (res) {
+      return { unicos: res[0], totais: res[1] };
+    });
+  }
+
+  function lerStatsGlobais() {
+    return Promise.all([
+      consultarAbacus('get', CFG.keyUnicos),
+      consultarAbacus('get', CFG.keyTotais)
+    ]).then(function (res) {
+      return { unicos: res[0], totais: res[1] };
+    });
   }
 
   /* ---------- Modal de Autenticação do Desenvolvedor ---------- */
@@ -296,8 +294,8 @@
     });
   }
 
-  /* ---------- Painel do Desenvolvedor (somente autenticado) ---------- */
-  function mostrarPainel(total) {
+  /* ---------- Painel do Desenvolvedor (somente autenticado · 100% global) ---------- */
+  function mostrarPainel(stats) {
     var painel = document.getElementById('dev-contador');
     if (!painel) {
       painel = document.createElement('div');
@@ -305,13 +303,16 @@
       painel.setAttribute('role', 'status');
       document.body.appendChild(painel);
     }
-    var nGlobal = (total === null || total === undefined) ? '—' : total.toLocaleString('pt-BR');
-    var nLocal = lerLocal().toLocaleString('pt-BR');
+    var st = stats || statsMemoria;
+    var nUnicos = (st.unicos === null || st.unicos === undefined) ? '—' : st.unicos.toLocaleString('pt-BR');
+    var nTotais = (st.totais === null || st.totais === undefined) ? '—' : st.totais.toLocaleString('pt-BR');
+    var localBadge = isLocalhost() ? '<span class="dev-contador-local" title="Em localhost apenas lê os dados globais sem somar">(localhost)</span>' : '';
     painel.innerHTML =
-      '<span class="dev-contador-rotulo">🔐 Acessos</span>' +
-      '<strong class="dev-contador-num" title="Total global (Abacus)">' + nGlobal + '</strong>' +
-      '<span class="dev-contador-local" title="Acessos neste navegador">· local ' + nLocal + '</span>' +
-      '<button type="button" class="dev-contador-btn" data-dev-refresh aria-label="Atualizar" title="Atualizar">↻</button>' +
+      '<span class="dev-contador-rotulo">🌐 Global</span>' +
+      '<strong class="dev-contador-num" title="Visitantes únicos/dia no mundo inteiro">' + nUnicos + '</strong>' +
+      '<span class="dev-contador-local" title="Total de aberturas de página no mundo inteiro">únicos · <strong style="color:#fff;">' + nTotais + '</strong> aberturas</span>' +
+      localBadge +
+      '<button type="button" class="dev-contador-btn" data-dev-refresh aria-label="Atualizar" title="Atualizar contagem global">↻</button>' +
       '<button type="button" class="dev-contador-btn" data-dev-logout aria-label="Trancar e sair" title="Trancar Modo Dev">🔒</button>';
     painel.style.display = 'flex';
 
@@ -320,9 +321,9 @@
     if (btnRef) {
       btnRef.addEventListener('click', function () {
         btnRef.disabled = true;
-        consultarAbacus('get').then(function (t) {
-          totalMemoria = t;
-          mostrarPainel(t);
+        lerStatsGlobais().then(function (res) {
+          statsMemoria = res;
+          mostrarPainel(res);
         });
       });
     }
@@ -335,10 +336,10 @@
   }
 
   function abrirPainelAutenticado() {
-    mostrarPainel(totalMemoria);
-    consultarAbacus('get').then(function (t) {
-      totalMemoria = t;
-      mostrarPainel(t);
+    mostrarPainel(statsMemoria);
+    lerStatsGlobais().then(function (res) {
+      statsMemoria = res;
+      mostrarPainel(res);
     });
   }
 
@@ -424,8 +425,8 @@
   var keyBuffer = '';
 
   function iniciar() {
-    registrarVisita().then(function (t) {
-      totalMemoria = t;
+    registrarVisitaGlobal().then(function (res) {
+      statsMemoria = res;
       if (isSessionAuth()) abrirPainelAutenticado();
     });
 
