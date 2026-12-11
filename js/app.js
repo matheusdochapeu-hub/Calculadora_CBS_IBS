@@ -1162,75 +1162,136 @@
       '</div>';
   }
 
-  /* ---------- ABA 5: REGRAS & AUDITORIA RECEITA FEDERAL ---------- */
+  /* ---------- ABA 5: REGRAS OFICIAIS DA PROFISSÃO ESCOLHIDA & LINKS GOV ---------- */
   function renderRegrasTab(snap) {
     var panel = document.getElementById('panel-regras');
     if (!panel) return;
     var prof = snap.profession;
+    var r27 = TE.resolveRates({ ano: 2027, reducaoCbsPct: prof.reducaoCbsPct, reducaoIbsPct: prof.reducaoIbsPct, issAliquotaPct: state.issAliquotaPct });
 
     var scheduleRows = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033].map(function (y) {
       var r = TE.resolveRates({ ano: y, reducaoCbsPct: prof.reducaoCbsPct, reducaoIbsPct: prof.reducaoIbsPct, issAliquotaPct: state.issAliquotaPct });
       return '<tr' + (y === state.ano ? ' class="sub-row"' : '') + '>' +
         '<td><strong>' + y + '</strong></td>' +
-        '<td class="num">' + fmtPct(r.issEfetivoPct) + ' (' + Math.round(r.issFator * 100) + '%)</td>' +
-        '<td class="num">' + fmtPct(r.cbsNominal) + ' &rarr; <strong>' + fmtPct(r.cbsAliqEfetiva) + '</strong></td>' +
-        '<td class="num">' + fmtPct(r.ibsNominalTotal) + ' &rarr; <strong>' + fmtPct(r.ibsAliqEfetiva) + '</strong></td>' +
+        '<td class="num">' + fmtPct(r.issEfetivoPct) + '</td>' +
+        '<td class="num"><strong>' + fmtPct(r.cbsAliqEfetiva) + '</strong></td>' +
+        '<td class="num"><strong>' + fmtPct(r.ibsAliqEfetiva) + '</strong></td>' +
         '<td class="num"><strong>' + fmtPct(r.ivaAliqEfetivaTotal) + '</strong></td>' +
       '</tr>';
     }).join('');
 
-    var catalogRowsHtml = PROFS.PROFESSIONS.map(function (p) {
-      var r27 = TE.resolveRates({ ano: 2027, reducaoCbsPct: p.reducaoCbsPct, reducaoIbsPct: p.reducaoIbsPct });
-      return '<tr' + (p.id === prof.id ? ' class="sub-row"' : '') + '>' +
-        '<td>' + p.icone + ' <strong>' + esc(p.nome) + '</strong></td>' +
-        '<td style="font-family:var(--font-mono);font-size:11.5px;">' + esc(p.lc116) + ' / ' + esc(p.nbs) + '</td>' +
-        '<td style="font-family:var(--font-mono);font-size:11.5px;">' + esc(p.cst) + ' · ' + esc(p.cClassTrib) + '</td>' +
-        '<td class="num"><strong>-' + p.reducaoCbsPct + '%</strong></td>' +
-        '<td class="num"><strong>' + fmtPct(r27.ivaAliqEfetivaTotal) + '</strong></td>' +
-      '</tr>';
+    var govLinks = [
+      {
+        title: 'Lei Complementar nº 214/2025 (Reforma Tributária)',
+        desc: 'Texto oficial da CBS, IBS, Anexo III (Saúde -60%), Art. 127 (Intelectuais -30%) e Nanoempreendedor.',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
+        domain: 'planalto.gov.br'
+      },
+      {
+        title: 'Piloto CBS & Calculadora Oficial da Receita Federal',
+        desc: 'Ambiente oficial do governo (RFB / Serpro) para simulação e conferência de CBS e IBS.',
+        url: 'https://piloto-cbs.tributos.gov.br/',
+        domain: 'piloto-cbs.tributos.gov.br'
+      },
+      {
+        title: 'Portal Nacional da NFS-e',
+        desc: 'Emissor público nacional da Nota Fiscal de Serviços Eletrônica (padrão CBS/IBS).',
+        url: 'https://www.nfse.gov.br/',
+        domain: 'nfse.gov.br'
+      },
+      {
+        title: 'Receita Federal do Brasil',
+        desc: 'Orientações sobre CNPJ Técnico (PFAE), Receita Saúde, Carnê-Leão e normas vigentes.',
+        url: 'https://www.gov.br/receitafederal/pt-br',
+        domain: 'gov.br/receitafederal'
+      },
+      {
+        title: 'Lei nº 15.270/2025 (Novo IRPF · Isenção até R$ 5.000)',
+        desc: 'Regra de isenção até R$ 5.000/mês e redução gradual até R$ 7.350/mês no Imposto de Renda.',
+        url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm',
+        domain: 'planalto.gov.br'
+      },
+      {
+        title: 'Lei Complementar nº 123/2006 (Simples Nacional)',
+        desc: 'Tabelas oficiais dos Anexos III, IV e V e regras do Fator R para ME.',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm',
+        domain: 'planalto.gov.br'
+      },
+      {
+        title: 'Lei Complementar nº 116/2003 (ISS Municipal)',
+        desc: 'Lista oficial de serviços municipais e piso/teto do ISS (2% a 5%).',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp116.htm',
+        domain: 'planalto.gov.br'
+      },
+      {
+        title: 'Meu INSS (Emissão de Guia GPS / Contribuinte Individual)',
+        desc: 'Portal oficial para consultar contribuições e emitir guias Cód. 1163 (11%) ou Cód. 1007 (20%).',
+        url: 'https://meu.inss.gov.br/',
+        domain: 'meu.inss.gov.br'
+      }
+    ];
+
+    var govLinksHtml = govLinks.map(function (lnk) {
+      return '<a class="gov-link-card" href="' + lnk.url + '" target="_blank" rel="noopener noreferrer">' +
+        '<div>' +
+          '<div class="gov-link-title">' + esc(lnk.title) + '</div>' +
+          '<div class="gov-link-desc">' + esc(lnk.desc) + '</div>' +
+          '<div class="gov-link-domain">' + esc(lnk.domain) + '</div>' +
+        '</div>' +
+        '<span class="gov-link-arrow" aria-hidden="true">↗</span>' +
+      '</a>';
     }).join('');
+
+    var reducaoResumo = prof.reducaoCbsPct > 0
+      ? 'Redução de <strong>' + prof.reducaoCbsPct + '%</strong> na CBS e no IBS (paga apenas <strong>' + (100 - prof.reducaoCbsPct) + '%</strong> da alíquota padrão).'
+      : 'Tributação integral (<strong>0% de redução</strong> · aplica-se 100% da alíquota padrão).';
 
     panel.innerHTML =
       '<div class="card highlight-green">' +
         '<div class="card-head">' +
-          '<h2 class="card-title">🔍 Auditoria vs Repositórios Oficiais da Receita Federal &amp; App Fisio</h2>' +
-          '<span class="badge green">Verificado</span>' +
+          '<h2 class="card-title">' + prof.icone + ' Regras Oficiais · ' + esc(prof.nome) + '</h2>' +
+          '<span class="badge ' + (prof.reducaoCbsPct === 60 ? 'green' : (prof.reducaoCbsPct === 30 ? 'amber' : 'neutral')) + '">' + esc(prof.categoriaCurta) + '</span>' +
         '</div>' +
-        '<div style="font-size:13px;line-height:1.6;color:var(--ink);">' +
-          '<p style="margin-top:0;">Este motor foi conferido diretamente contra os repositórios oficiais <code>calculadora-rtc-regime-regular (v1.7.3)</code> e <code>calculadora-rtc-simples-nacional (v1.0.2)</code> da Receita Federal / Serpro:</p>' +
-          '<ul style="padding-left:18px;margin:8px 0;">' +
-            '<li><strong>Exclusão do ISS da Base de Cálculo (Confirmada ✅):</strong> Em <code>NfseService.java</code> (linhas 78–87), o ISS municipal não integra a base de cálculo de CBS e IBS de 2026 até 2032: <code>vBC = ValorServiço &minus; DescontoIncondicional &minus; ISS</code>. Exatamente como fazíamos no app Fisio!</li>' +
-            '<li><strong>Redução de 60% para as 3 Profissões (Confirmada ✅):</strong> Na tabela oficial <code>CLASSIF_NBS_INDOP_LC</code> e <code>NBS_APLICAVEL</code> do banco RTC da Receita Federal, <strong>Fisioterapeuta</strong> (LC 116 4.08 · NBS <code>123019200</code>), <strong>Terapeuta Ocupacional</strong> (LC 116 4.08 · NBS <code>123019900</code>) e <strong>Psicólogo(a)</strong> (LC 116 4.16 · NBS <code>123019800</code>) enquadram-se no <strong>Anexo III · Saúde Humana</strong> (<code>CST 200</code>, <code>cClassTrib 200029</code>, Art. 130 LC 214/2025) com <strong>60% de redução</strong> (pagam 40% da alíquota padrão).</li>' +
-            '<li><strong>Revisão Técnica Importante (4,16% vs 4,20% em 2027–2028 ✅):</strong> O Senado Federal (Resolução nº 61/2026) fixou a alíquota de referência da CBS em <strong>10,50%</strong>. Porém, pelo <strong>Art. 347 da LC 214/2025</strong>, em 2027 e 2028 a CBS sofre <strong>redução de &minus;0,10 p.p.</strong> para compensar o IBS-teste de 0,10%, ficando em <strong>10,40%</strong> nominal.<br>' +
-            '&rarr; <strong>Saúde (&minus;60%):</strong> CBS 4,16% + IBS 0,04% = <strong>4,20%</strong> (já atualizado também no app Fisio da Scarlet!).<br>' +
-            '&rarr; <strong>Profissões Intelectuais (&minus;30% · Art. 127):</strong> CBS 7,28% + IBS 0,07% = <strong>7,35%</strong>.<br>' +
-            '&rarr; <strong>Serviços Gerais / TI (0%):</strong> CBS 10,40% + IBS 0,10% = <strong>10,50%</strong>.</li>' +
-            '<li><strong>Política Numérica Oficial (ADR003 · ArredondamentoUtils.java):</strong> Arredondamento <code>HALF_EVEN</code> (ABNT NBR 5891), com 4 casas decimais na alíquota efetiva publicada e 2 casas decimais no valor fiscal de cada nota.</li>' +
+        '<p class="card-sub">Resumo direto das regras oficiais da Receita Federal aplicadas à profissão selecionada. Para ver outra profissão, troque na aba <strong>Calculadora</strong>.</p>' +
+
+        '<div class="prof-tech-codes" style="margin-top:0;margin-bottom:14px;">' +
+          '<span class="code-chip">LC 116: ' + esc(prof.lc116) + '</span>' +
+          '<span class="code-chip">NBS: ' + esc(prof.nbs) + '</span>' +
+          '<span class="code-chip">CST: ' + esc(prof.cst) + '</span>' +
+          '<span class="code-chip">cClassTrib: ' + esc(prof.cClassTrib) + '</span>' +
+        '</div>' +
+
+        '<div class="callout neutral" style="margin-bottom:0;">' +
+          '<div class="callout-title">📋 O que vale para ' + esc(prof.nome) + '</div>' +
+          '<ul class="callout-list">' +
+            '<li><strong>Benefício LC 214/2025:</strong> ' + reducaoResumo + ' (' + esc(prof.categoriaLabel) + ').</li>' +
+            '<li><strong>Alíquotas em 2027–2028:</strong> CBS efetiva de <strong>' + fmtPct(r27.cbsAliqEfetiva) + '</strong> + IBS efetivo de <strong>' + fmtPct(r27.ibsAliqEfetiva) + '</strong> = <strong>' + fmtPct(r27.ivaAliqEfetivaTotal) + '</strong> (Resolução SF nº 61/2026 + redutor de &minus;0,10 p.p. do Art. 347).</li>' +
+            '<li><strong>Base de Cálculo (desconto do ISS):</strong> de 2026 a 2032, o ISS municipal <strong>não integra</strong> a base de CBS e IBS (<code>Base = Valor da Nota &minus; Descontos/Glosas &minus; ISS</code>).</li>' +
+            '<li><strong>Simples Nacional (ME):</strong> ' + esc(prof.simplesNacional.notaFatorR) + '</li>' +
+            '<li><strong>Nanoempreendedor:</strong> se faturar até <strong>R$ 40.500/ano</strong> (R$ 3.375/mês), fica dispensado de CNPJ Técnico, CBS e IBS até 31/12/2028 (Ato RFB/CGIBS nº 6/2026).</li>' +
+            '<li><strong>Arredondamento oficial:</strong> padrão ABNT NBR 5891 (<code>HALF_EVEN</code>), 4 casas nas alíquotas e 2 casas nos valores em reais.</li>' +
           '</ul>' +
         '</div>' +
       '</div>' +
 
       '<div class="card">' +
         '<div class="card-head">' +
-          '<h2 class="card-title">📅 Cronograma da Transição Tributária (2026–2033)</h2>' +
-          '<span class="badge terracotta">' + esc(prof.nome) + ' (-' + prof.reducaoCbsPct + '%)</span>' +
+          '<h2 class="card-title">📅 Transição de Alíquotas (2026–2033) · ' + esc(prof.nome) + '</h2>' +
+          '<span class="badge terracotta">' + esc(prof.categoriaCurta) + '</span>' +
         '</div>' +
         '<div class="table-wrap"><table class="tax-table">' +
-          '<thead><tr><th>Ano</th><th class="num">ISS Vigente</th><th class="num">CBS (Nom &rarr; Efet)</th><th class="num">IBS (Nom &rarr; Efet)</th><th class="num">Total IVA Efetivo</th></tr></thead>' +
+          '<thead><tr><th>Ano</th><th class="num">ISS</th><th class="num">CBS Efetiva</th><th class="num">IBS Efetivo</th><th class="num">CBS + IBS</th></tr></thead>' +
           '<tbody>' + scheduleRows + '</tbody>' +
         '</table></div>' +
-        '<div style="font-size:11.5px;color:var(--ink-soft);margin-top:8px;">* Para 2029–2033 utiliza-se estimativa de referência plena do IBS (17,70% = 11,80% UF + 5,90% Mun) sujeita à fixação futura pelo Senado Federal.</div>' +
+        '<div class="hint" style="margin-top:8px;">* A partir de 2029, o ISS cai 10% ao ano até ser extinto em 2033, enquanto o IBS sobe gradualmente (referência plena estimada em 17,70%, sujeita à fixação futura pelo Senado).</div>' +
       '</div>' +
 
       '<div class="card">' +
         '<div class="card-head">' +
-          '<h2 class="card-title">📚 Tabela Oficial de Profissões Catalogadas (Base RFB · 2027–2028)</h2>' +
-          '<span class="badge green">15 profissões ativas</span>' +
+          '<h2 class="card-title">🏛️ Fontes e Portais Oficiais (.gov.br)</h2>' +
+          '<span class="badge green">Links diretos</span>' +
         '</div>' +
-        '<div class="table-wrap"><table class="tax-table">' +
-          '<thead><tr><th>Profissão</th><th>LC 116 / NBS</th><th>CST · cClassTrib</th><th class="num">Redução</th><th class="num">CBS+IBS (2027)</th></tr></thead>' +
-          '<tbody>' + catalogRowsHtml + '</tbody>' +
-        '</table></div>' +
+        '<div class="gov-links-grid">' + govLinksHtml + '</div>' +
       '</div>';
   }
 

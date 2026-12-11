@@ -1157,6 +1157,70 @@ input:focus, select:focus {
   border-color: var(--primary) !important;
 }
 
+/* ---------- Official Gov Links Grid ---------- */
+.gov-links-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .gov-links-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.gov-link-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-alt);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.gov-link-card:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft2);
+}
+
+.gov-link-card:active {
+  transform: scale(0.985);
+}
+
+.gov-link-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary-deep);
+  line-height: 1.3;
+}
+
+.gov-link-desc {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.gov-link-domain {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+.gov-link-arrow {
+  font-size: 15px;
+  color: var(--primary);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
 /* ---------- Notes Destacadas ---------- */
 .note-card {
   border: 1px solid var(--line);
