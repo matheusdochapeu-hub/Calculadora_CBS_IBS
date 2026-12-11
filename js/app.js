@@ -1093,35 +1093,35 @@
               '<div class="money-input"><span class="prefix">R$</span>' +
                 '<input id="inpCertificado" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.certificadoDigitalMensal).toFixed(2) + '">' +
               '</div>' +
-              '<div class="hint">Média ~R$ 240/ano = R$ 20/mês</div>' +
+              '<div class="hint">Equivale a <strong>' + fmtMoney(TE.round2(state.certificadoDigitalMensal * 12)) + '/ano</strong> (' + fmtMoney(state.certificadoDigitalMensal) + '/mês)</div>' +
             '</div>' +
             '<div class="field">' +
               '<label for="inpTaxasPref">Alvará / TFE / Taxas Prefeitura (mensal)</label>' +
               '<div class="money-input"><span class="prefix">R$</span>' +
                 '<input id="inpTaxasPref" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.taxasPrefeituraMensal).toFixed(2) + '">' +
               '</div>' +
-              '<div class="hint">Rateio anual ~R$ 300/ano = R$ 25/mês</div>' +
+              '<div class="hint">Equivale a <strong>' + fmtMoney(TE.round2(state.taxasPrefeituraMensal * 12)) + '/ano</strong> (' + fmtMoney(state.taxasPrefeituraMensal) + '/mês)</div>' +
             '</div>' +
           '</div>' +
 
           '<div class="field-row stack-sm align-inputs">' +
             '<div class="field">' +
-              '<label for="inpConselhoPj">Anuidade Conselho PJ (' + esc(prof.conselho) + ' PJ / mês)</label>' +
+              '<label for="inpConselhoPj">Anuidade Conselho PJ (' + esc(prof.conselho) + ' PJ · mensal)</label>' +
               '<div class="money-input"><span class="prefix">R$</span>' +
                 '<input id="inpConselhoPj" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.conselhoPjMensal).toFixed(2) + '">' +
               '</div>' +
-              '<div class="hint">Anuidade PJ adicional ~R$ 660/ano = R$ 55/mês</div>' +
+              '<div class="hint">Anuidade PJ: <strong>' + fmtMoney(TE.round2(state.conselhoPjMensal * 12)) + '/ano</strong> (' + fmtMoney(state.conselhoPjMensal) + '/mês)</div>' +
             '</div>' +
             '<div class="field">' +
               '<label for="inpOutrosPj">Conta PJ / Sistema / Outros (mensal)</label>' +
               '<div class="money-input"><span class="prefix">R$</span>' +
                 '<input id="inpOutrosPj" type="number" step="1" min="0" inputmode="decimal" value="' + Number(state.outrosCustosPjMensal).toFixed(2) + '">' +
               '</div>' +
-              '<div class="hint">Ex.: tarifa bancária, software emissor</div>' +
+              '<div class="hint">Equivale a <strong>' + fmtMoney(TE.round2(state.outrosCustosPjMensal * 12)) + '/ano</strong> · Ex.: tarifa bancária, software</div>' +
             '</div>' +
           '</div>' +
 
-          '<div class="field-row stack-sm">' +
+          '<div class="field-row stack-sm align-inputs">' +
             '<div class="field">' +
               '<label for="selModoProLabore">Estratégia de Pró-labore (ME)</label>' +
               '<select id="selModoProLabore">' +

@@ -691,11 +691,13 @@ h1, h2, h3 {
 }
 
 .field-row.align-inputs > .field > label {
-  min-height: 2.5em;
+  min-height: 2.8em;
   display: flex;
   align-items: flex-end;
+  line-height: 1.3;
 }
 
+.field-row + .field-row,
 .field-row + .callout,
 .field-row + .field,
 .field-row + .chip-row {
