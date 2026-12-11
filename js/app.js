@@ -336,7 +336,7 @@
     if (!el) return;
     var pf = snap.comparison.cnpjTecnico;
     el.innerHTML =
-      '<div><div class="b-lbl">Impostos</div><div class="b-val" style="color:var(--danger);">' + fmtMoney(pf.totalTributos) + '</div></div>' +
+      '<div><div class="b-lbl">Total Impostos</div><div class="b-val" style="color:var(--danger);">' + fmtMoney(pf.totalTributos) + '</div></div>' +
       '<div><div class="b-lbl">Líquido</div><div class="b-val" style="color:var(--success-ink);">' + fmtMoney(pf.liquidoMensal) + '</div></div>';
   }
 
@@ -1978,7 +1978,17 @@
   /* ---------- PWA Registration & Install Prompt ---------- */
   function initPwa() {
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (hadController && !reloading) {
+          reloading = true;
+          window.location.reload();
+        }
+      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
+      }).catch(function () {});
     }
 
     var installBtn = document.getElementById('btnInstallPwa');

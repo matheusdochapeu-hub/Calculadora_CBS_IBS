@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calc-cbs-ibs-v21';
+const CACHE_NAME = 'calc-cbs-ibs-v22';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -43,18 +43,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Arquivos do próprio app -> stale-while-revalidate para abrir instantâneo offline e atualizar suave
+  // Arquivos do app -> network-first (sempre traz a versão mais nova online; usa cache offline)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request).then((response) => {
+    fetch(event.request)
+      .then((response) => {
         if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
-      }).catch(() => cached);
-
-      return cached || fetchPromise;
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });
