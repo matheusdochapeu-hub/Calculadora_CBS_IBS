@@ -97,7 +97,7 @@
     drawSectionTitle('1. Enquadramento Oficial (Base Receita Federal RTC · LC 214/2025)');
     drawRow('Profissão selecionada', prof.nome + ' (' + prof.conselho + ')', { bold: true });
     drawRow('Códigos NFS-e Nacional', 'LC 116: ' + prof.lc116 + '  |  NBS: ' + prof.nbs + '  |  CST: ' + prof.cst + '  |  cClassTrib: ' + prof.cClassTrib);
-    drawRow('Benefício setorial (Anexo III)', 'Redução de ' + prof.reducaoCbsPct + '% na CBS e ' + prof.reducaoIbsPct + '% no IBS (Art. 130 LC 214/2025)');
+    drawRow('Enquadramento LC 214/2025', prof.categoriaLabel + ' · Redução de ' + prof.reducaoCbsPct + '% CBS / ' + prof.reducaoIbsPct + '% IBS');
     drawRow('Município / ISS aplicado', mun + ' · ISS ' + (ctx.issModo === 'fixo' ? ('Fixo ' + fmtMoney(ctx.issFixoMensal) + '/mês') : fmtPct(rates.issEfetivoPct)));
     drawRow('Ano de apuração / Regra CBS', String(rates.ano) + ' · CBS ' + fmtPct(rates.cbsNominal) + ' -> Efetiva ' + fmtPct(rates.cbsAliqEfetiva) + ' | IBS ' + fmtPct(rates.ibsNominalTotal) + ' -> Efetivo ' + fmtPct(rates.ibsAliqEfetiva));
     y += 2;
@@ -114,7 +114,7 @@
     drawRow('(-) CBS (' + fmtPct(rates.cbsAliqEfetiva) + ' sobre vBC)', '- ' + fmtMoney(nt.cbsValor), { color: [185, 28, 28] });
     drawRow('(-) IBS Total (' + fmtPct(rates.ibsAliqEfetiva) + ' = UF ' + fmtPct(rates.ibsUfAliqEfetiva) + ' + Mun ' + fmtPct(rates.ibsMunAliqEfetiva) + ')', '- ' + fmtMoney(nt.ibsValor), { color: [185, 28, 28] });
     drawRow('Subtotal Tributos sobre Notas (ISS + CBS + IBS)', fmtMoney(nt.totalImpostosNota) + ' (' + fmtPct(nt.cargaEfetivaNotaPct) + ')', { bold: true, bg: [231, 243, 238] });
-    drawRow('Economia gerada pela redução de 60% (Anexo III)', fmtMoney(nt.economiaReducaoSetorial), { color: [20, 83, 45] });
+    drawRow('Economia gerada pela redução setorial (' + prof.reducaoCbsPct + '%)', fmtMoney(nt.economiaReducaoSetorial), { color: [20, 83, 45] });
     drawRow('Economia gerada pela exclusão do ISS da base CBS/IBS', fmtMoney(nt.economiaExclusaoIss), { color: [20, 83, 45] });
     y += 2;
 
@@ -151,7 +151,7 @@
     drawRow('TOTAL CUSTO MENSAL · CNPJ TÉCNICO (PF)', fmtMoney(cmp.cnpjTecnico.custoTotalMensal) + ' (' + fmtPct(cmp.cnpjTecnico.cargaTotalPct) + ') · Líquido: ' + fmtMoney(cmp.cnpjTecnico.liquidoMensal), { bold: true, bg: [244, 246, 244] });
 
     drawRow('ME Simples Nacional — DAS (Anexo ' + cmp.me.anexo + ' · ' + fmtPct(cmp.me.simplesInfo.aliqEfetivaPct) + ')', fmtMoney(cmp.me.dasMensal));
-    drawRow('ME — INSS s/ Pró-labore (11% de ' + fmtMoney(cmp.me.proLabore) + ') + IRRF', fmtMoney(cmp.me.inssProLabore + cmp.me.irrfProLabore));
+    drawRow('ME — INSS s/ Pró-labore (11% de ' + fmtMoney(cmp.me.proLabore) + ')' + (cmp.me.cppPatronalAnexoIV > 0 ? ' + CPP 20% (Anexo IV)' : '') + ' + IRRF', fmtMoney(cmp.me.inssProLabore + (cmp.me.cppPatronalAnexoIV || 0) + cmp.me.irrfProLabore));
     drawRow('ME — Contador (' + fmtMoney(cmp.me.custosFixos.contadorMensal) + ') + e-CNPJ + Taxas + Conselho PJ', fmtMoney(cmp.me.custosFixos.total));
     drawRow('TOTAL CUSTO MENSAL · ME (SIMPLES NACIONAL)', fmtMoney(cmp.me.custoTotalMeMensal) + ' (' + fmtPct(cmp.me.cargaTotalMePct) + ') · Líquido: ' + fmtMoney(cmp.me.liquidoMeMensal), { bold: true, bg: [235, 242, 255] });
 

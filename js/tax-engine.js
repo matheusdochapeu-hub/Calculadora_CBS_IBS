@@ -136,7 +136,7 @@
     }
   };
 
-  // Tabelas oficiais do Simples Nacional (LC 123/2006) — Anexos III e V
+  // Tabelas oficiais do Simples Nacional (LC 123/2006) — Anexos III, IV e V
   var SIMPLES_ANEXO_III = [
     { limite: 180000, aliq: 6.00, deducao: 0 },
     { limite: 360000, aliq: 11.20, deducao: 9360 },
@@ -144,6 +144,16 @@
     { limite: 1800000, aliq: 16.00, deducao: 35640 },
     { limite: 3600000, aliq: 21.00, deducao: 125640 },
     { limite: 4800000, aliq: 33.00, deducao: 648000 }
+  ];
+
+  // Anexo IV (ex.: Advocacia — não inclui CPP no DAS; CPP 20% patronal recolhida à parte sobre o pró-labore)
+  var SIMPLES_ANEXO_IV = [
+    { limite: 180000, aliq: 4.50, deducao: 0 },
+    { limite: 360000, aliq: 9.00, deducao: 8100 },
+    { limite: 720000, aliq: 10.20, deducao: 12420 },
+    { limite: 1800000, aliq: 14.00, deducao: 39780 },
+    { limite: 3600000, aliq: 22.00, deducao: 183780 },
+    { limite: 4800000, aliq: 33.00, deducao: 828000 }
   ];
 
   var SIMPLES_ANEXO_V = [
@@ -583,7 +593,7 @@
    */
   function calculateSimplesAliquota(rbt12, anexo) {
     var receita12 = Math.max(0, Number(rbt12) || 0);
-    var tabela = anexo === 'V' ? SIMPLES_ANEXO_V : SIMPLES_ANEXO_III;
+    var tabela = anexo === 'V' ? SIMPLES_ANEXO_V : (anexo === 'IV' ? SIMPLES_ANEXO_IV : SIMPLES_ANEXO_III);
     if (receita12 <= 0) {
       return { faixa: 1, aliqNominalPct: tabela[0].aliq, deducao: tabela[0].deducao, aliqEfetivaPct: tabela[0].aliq, excedeLimite: false };
     }
@@ -620,15 +630,16 @@
     var tetoInss = round2(Math.max(salarioMinimo, Number(p.tetoInss) || getDefaultInssCeiling(ano)));
 
     var sujeitoFatorR = p.sujeitoFatorR !== false;
+    var anexoFixo = p.anexoFixo || null; // ex.: 'IV' para Advocacia
     var modoProLabore = p.modoProLabore || 'fator_r_auto'; // 'fator_r_auto' | 'salario_minimo' | 'custom'
     var proLabore;
 
     if (modoProLabore === 'fator_r_auto') {
       // Se sujeito ao Fator R, fixa em 28% do faturamento (mínimo 1 SM) para garantir Anexo III (6%)
-      if (sujeitoFatorR) {
+      if (sujeitoFatorR && !anexoFixo) {
         proLabore = faturamentoMensal > 0 ? round2(Math.max(salarioMinimo, faturamentoMensal * 0.28)) : 0;
       } else {
-        // Fisioterapia entra direto no Anexo III (Art. 18 §5º-B XVI LC 123/2006) -> pode usar 1 SM de pró-labore!
+        // Atividades no Anexo III direto (Fisioterapia, Fono, Contabilidade) ou Anexo IV (Advocacia) podem usar 1 SM de pró-labore
         proLabore = faturamentoMensal > 0 ? salarioMinimo : 0;
       }
     } else if (modoProLabore === 'salario_minimo') {
@@ -644,14 +655,16 @@
 
     var fatorRPct = faturamentoMensal > 0 ? round2((proLabore / faturamentoMensal) * 100) : 0;
     var atingeFatorR = !sujeitoFatorR || fatorRPct >= 28.0;
-    var anexo = atingeFatorR ? 'III' : 'V';
+    var anexo = anexoFixo ? anexoFixo : (atingeFatorR ? 'III' : 'V');
 
     var simplesInfo = calculateSimplesAliquota(rbt12, anexo);
     var dasMensal = round2(faturamentoMensal * (simplesInfo.aliqEfetivaPct / 100));
 
-    // INSS sobre Pró-labore: 11% limitado ao Teto do INSS (em empresas do Anexo III/V sem CPP fora do DAS)
+    // INSS retido sobre Pró-labore: 11% limitado ao Teto do INSS
     var baseInssProLabore = round2(Math.min(tetoInss, proLabore));
     var inssProLabore = round2(baseInssProLabore * 0.11);
+    // Anexo IV (Advocacia): CPP Patronal de 20% sobre o pró-labore é recolhida FORA do DAS
+    var cppPatronalAnexoIV = anexo === 'IV' ? round2(proLabore * 0.20) : 0;
 
     // IRRF sobre Pró-labore (Lei 15.270/2025: isento até R$ 5.000,00!)
     var irrfCalc = calculateIrpfMensal({
@@ -670,7 +683,7 @@
     var outrosCustosPjMensal = round2(Math.max(0, isFinite(Number(p.outrosCustosPjMensal)) ? Number(p.outrosCustosPjMensal) : 0.00));
 
     var totalCustosFixosPj = round2(contadorMensal + certificadoDigitalMensal + taxasPrefeituraMensal + conselhoPjMensal + outrosCustosPjMensal);
-    var totalTributosMe = round2(dasMensal + inssProLabore + irrfProLabore);
+    var totalTributosMe = round2(dasMensal + inssProLabore + cppPatronalAnexoIV + irrfProLabore);
     var custoTotalMeMensal = round2(totalTributosMe + totalCustosFixosPj);
     var liquidoMeMensal = round2(faturamentoMensal - custoTotalMeMensal);
     var cargaTotalMePct = faturamentoMensal > 0 ? round2((custoTotalMeMensal / faturamentoMensal) * 100) : 0;
@@ -679,6 +692,7 @@
       faturamentoMensal: faturamentoMensal,
       rbt12: rbt12,
       sujeitoFatorR: sujeitoFatorR,
+      anexoFixo: anexoFixo,
       modoProLabore: modoProLabore,
       proLabore: proLabore,
       fatorRPct: fatorRPct,
@@ -687,6 +701,7 @@
       simplesInfo: simplesInfo,
       dasMensal: dasMensal,
       inssProLabore: inssProLabore,
+      cppPatronalAnexoIV: cppPatronalAnexoIV,
       irrfProLabore: irrfProLabore,
       irrfDetalhes: irrfCalc,
       custosFixos: {
@@ -764,6 +779,7 @@
       salarioMinimo: p.salarioMinimo,
       tetoInss: p.tetoInss,
       sujeitoFatorR: p.sujeitoFatorR,
+      anexoFixo: p.anexoFixo,
       modoProLabore: p.modoProLabore,
       proLaboreCustom: p.proLaboreCustom,
       dependentes: dependentes,
@@ -863,6 +879,7 @@
     DEFAULT_INSS_CEILINGS: DEFAULT_INSS_CEILINGS,
     REFORM_SCHEDULE: REFORM_SCHEDULE,
     SIMPLES_ANEXO_III: SIMPLES_ANEXO_III,
+    SIMPLES_ANEXO_IV: SIMPLES_ANEXO_IV,
     SIMPLES_ANEXO_V: SIMPLES_ANEXO_V,
     roundHalfEven: roundHalfEven,
     round2: round2,

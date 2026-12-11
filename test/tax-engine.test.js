@@ -237,4 +237,63 @@ test('12. Integridade PWA: todos os IDs DOM, assets do Service Worker e ícones 
   assert.deepStrictEqual(missingIcons, [], `Ícones ausentes no manifest: ${missingIcons.join(', ')}`);
 });
 
+test('13. Catálogo expandido (15 profissões): Saúde -60% (8), Intelectuais -30% (5) e Padrão 0% (2)', () => {
+  assert.strictEqual(PROFS.PROFESSIONS.length, 15);
+  assert.strictEqual(PROFS.filterByCategory('saude_60').length, 8);
+  assert.strictEqual(PROFS.filterByCategory('intelectual_30').length, 5);
+  assert.strictEqual(PROFS.filterByCategory('padrao_0').length, 2);
+
+  // Profissão Intelectual (Art. 127 - 30%): Advogado (LC 116 17.14, NBS 113012000, cClassTrib 200052)
+  const adv = PROFS.getById('advogado');
+  assert.strictEqual(adv.cClassTrib, '200052');
+  assert.strictEqual(adv.reducaoCbsPct, 30);
+  const cAdv = TE.calculateNoteTaxes({
+    ano: 2027,
+    reducaoCbsPct: adv.reducaoCbsPct,
+    reducaoIbsPct: adv.reducaoIbsPct,
+    issAliquotaPct: 2.0,
+    valorBruto: 1000.00
+  });
+  // CBS 10,40% * 70% = 7,28% | IBS 0,10% * 70% = 0,07% -> Total IVA = 7,35%
+  assert.strictEqual(cAdv.rates.cbsAliqEfetiva, 7.28);
+  assert.strictEqual(cAdv.rates.ibsAliqEfetiva, 0.07);
+  assert.strictEqual(cAdv.rates.ivaAliqEfetivaTotal, 7.35);
+
+  // Desenvolvedor TI (0% - cClassTrib 000001): CBS 10,40% + IBS 0,10% = 10,50%
+  const dev = PROFS.getById('desenvolvedor_ti');
+  assert.strictEqual(dev.cClassTrib, '000001');
+  const cDev = TE.calculateNoteTaxes({
+    ano: 2027,
+    reducaoCbsPct: dev.reducaoCbsPct,
+    reducaoIbsPct: dev.reducaoIbsPct,
+    issAliquotaPct: 2.0,
+    valorBruto: 1000.00
+  });
+  assert.strictEqual(cDev.rates.cbsAliqEfetiva, 10.40);
+  assert.strictEqual(cDev.rates.ibsAliqEfetiva, 0.10);
+  assert.strictEqual(cDev.rates.ivaAliqEfetivaTotal, 10.50);
+});
+
+test('14. Advocacia no Simples Nacional usa Anexo IV (4,5%) + CPP Patronal 20% fora do DAS sobre o Pró-labore', () => {
+  const adv = PROFS.getById('advogado');
+  const meAdv = TE.calculateMeSimples({
+    ano: 2027,
+    faturamentoMensal: 10000.00,
+    salarioMinimo: 1744.00,
+    tetoInss: 8930.00,
+    sujeitoFatorR: adv.simplesNacional.sujeitoFatorR,
+    anexoFixo: adv.simplesNacional.anexoFixo,
+    contadorMensal: 350.00,
+    certificadoDigitalMensal: 20.00,
+    taxasPrefeituraMensal: 25.00,
+    conselhoPjMensal: 95.00
+  });
+  assert.strictEqual(meAdv.anexo, 'IV');
+  assert.strictEqual(meAdv.simplesInfo.aliqEfetivaPct, 4.5);
+  assert.strictEqual(meAdv.dasMensal, 450.00);
+  assert.strictEqual(meAdv.proLabore, 1744.00);
+  assert.strictEqual(meAdv.inssProLabore, 191.84);
+  assert.strictEqual(meAdv.cppPatronalAnexoIV, 348.80); // 20% de 1744
+});
+
 console.log(`\nResumo: ${passed} teste(s) aprovado(s).\n`);

@@ -68,6 +68,7 @@
       outrosCustosPjMensal: 0.00,
 
       // UI auxiliar
+      profCategoryFilter: 'all',
       muniQuery: '',
       muniDropdownOpen: false
     };
@@ -254,6 +255,7 @@
       dependentes: state.dependentes,
       custosExtrasPfMensal: state.custosExtrasPfMensal,
       sujeitoFatorR: prof.simplesNacional.sujeitoFatorR,
+      anexoFixo: prof.simplesNacional.anexoFixo || null,
       modoProLabore: state.modoProLabore,
       proLaboreCustom: state.proLaboreCustom,
       contadorMensal: state.contadorMensal,
@@ -344,7 +346,13 @@
     var nt = snap.noteTotals;
     var r = nt.rates;
 
-    var profCardsHtml = PROFS.PROFESSIONS.map(function (p) {
+    var catFilter = state.profCategoryFilter || 'all';
+    var catChipsHtml = PROFS.CATEGORIES.map(function (c) {
+      return '<button type="button" class="chip' + (catFilter === c.id ? ' active' : '') + '" data-action="filter-prof-cat" data-cat="' + c.id + '">' + esc(c.label) + '</button>';
+    }).join('');
+
+    var visibleProfs = PROFS.filterByCategory(catFilter);
+    var profCardsHtml = visibleProfs.map(function (p) {
       var isAct = p.id === state.professionId;
       return '<button type="button" class="prof-card' + (isAct ? ' active' : '') + '" data-action="select-prof" data-prof="' + p.id + '">' +
         '<span class="prof-icon">' + p.icone + '</span>' +
@@ -499,11 +507,12 @@
           '<div class="card">' +
             '<div class="card-head">' +
               '<h2 class="card-title">1. Escolha sua Profissão</h2>' +
-              '<span class="badge green">cClassTrib ' + esc(prof.cClassTrib) + '</span>' +
+              '<span class="badge ' + (prof.reducaoCbsPct === 60 ? 'green' : (prof.reducaoCbsPct === 30 ? 'amber' : 'neutral')) + '">cClassTrib ' + esc(prof.cClassTrib) + '</span>' +
             '</div>' +
+            '<div class="chip-row" style="margin-top:0;margin-bottom:10px;">' + catChipsHtml + '</div>' +
             '<div class="prof-grid">' + profCardsHtml + '</div>' +
             '<div class="callout neutral" style="margin-top:10px;margin-bottom:0;font-size:12px;">' +
-              '<strong>Enquadramento oficial RFB:</strong> ' + esc(prof.fundamentacaoLegal) + '<br>' +
+              '<strong>Enquadramento oficial RFB (' + esc(prof.categoriaLabel) + '):</strong> ' + esc(prof.fundamentacaoLegal) + '<br>' +
               '<span style="font-family:var(--font-mono);font-size:11px;">LC 116: ' + esc(prof.lc116) + ' · NBS: ' + esc(prof.nbs) + ' · CST: ' + esc(prof.cst) + ' · cClassTrib: ' + esc(prof.cClassTrib) + '</span>' +
             '</div>' +
           '</div>' +
@@ -626,9 +635,11 @@
             '</table></div>' +
 
             '<div class="callout success" style="margin-top:12px;margin-bottom:0;">' +
-              '<strong>✨ Benefícios fiscais já aplicados automaticamente:</strong><br>' +
-              '• <strong>Redução de ' + r.reducaoCbsPct + '% (Anexo III · Saúde):</strong> você economiza <strong>' + fmtMoney(nt.economiaReducaoSetorial) + '</strong> neste cálculo em relação à alíquota cheia (' + fmtMoney(TE.round2(nt.cbsSemReducao + nt.ibsSemReducao)) + ').<br>' +
-              '• <strong>Exclusão do ISS da base CBS/IBS (NfseService):</strong> você economiza mais <strong>' + fmtMoney(nt.economiaExclusaoIss) + '</strong> por não pagar imposto sobre imposto.' +
+              '<strong>✨ Benefícios fiscais aplicados neste cálculo:</strong><br>' +
+              (r.reducaoCbsPct > 0
+                ? '• <strong>Redução de ' + r.reducaoCbsPct + '% (' + esc(prof.categoriaCurta) + '):</strong> você economiza <strong>' + fmtMoney(nt.economiaReducaoSetorial) + '</strong> neste cálculo em relação à alíquota cheia (' + fmtMoney(TE.round2(nt.cbsSemReducao + nt.ibsSemReducao)) + ').<br>'
+                : '• <strong>Alíquota padrão (0% de redução):</strong> atividade tributada integralmente na LC 214/2025 (cClassTrib 000001).<br>') +
+              '• <strong>Exclusão do ISS da base CBS/IBS (NfseService):</strong> você economiza <strong>' + fmtMoney(nt.economiaExclusaoIss) + '</strong> por não pagar imposto sobre imposto.' +
             '</div>' +
           '</div>' +
 
@@ -976,7 +987,7 @@
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
               '<tr><td>ISS Municipal</td><td class="num val-danger">' + fmtMoney(pf.iss) + '</td></tr>' +
-              '<tr><td>CBS + IBS (Saúde -60%)</td><td class="num val-danger">' + fmtMoney(pf.totalCbsIbs) + '</td></tr>' +
+              '<tr><td>CBS + IBS (' + esc(prof.categoriaCurta) + ')</td><td class="num val-danger">' + fmtMoney(pf.totalCbsIbs) + '</td></tr>' +
               '<tr><td>INSS Autônomo (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">' + fmtMoney(pf.inss) + '</td></tr>' +
               '<tr><td>IRPF / Carnê-Leão ' + (cmp.incluirIrpf ? '' : '(desligado)') + '</td><td class="num val-danger">' + fmtMoney(pf.irpf) + '</td></tr>' +
               '<tr><td>Outros custos PF (e-CPF, etc.)</td><td class="num">' + fmtMoney(pf.custosExtras) + '</td></tr>' +
@@ -996,6 +1007,7 @@
             '<tbody>' +
               '<tr><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ')</td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
               '<tr><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.proLabore) + ')</td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
+              (me.cppPatronalAnexoIV > 0 ? '<tr><td>CPP Patronal 20% fora do DAS (Anexo IV · Advocacia)</td><td class="num val-danger">' + fmtMoney(me.cppPatronalAnexoIV) + '</td></tr>' : '') +
               '<tr><td>IRRF s/ Pró-labore (Lei 15.270/2025)</td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
               '<tr><td>Honorários do Contador</td><td class="num val-danger">' + fmtMoney(me.custosFixos.contadorMensal) + '</td></tr>' +
               '<tr><td>e-CNPJ + Alvará/Taxas + Conselho PJ + Extras</td><td class="num val-danger">' + fmtMoney(TE.round2(me.custosFixos.total - me.custosFixos.contadorMensal)) + '</td></tr>' +
@@ -1067,7 +1079,7 @@
             '<div class="field">' +
               '<label for="selModoProLabore">Estratégia de Pró-labore (ME)</label>' +
               '<select id="selModoProLabore">' +
-                '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (Anexo III automático · ' + (prof.simplesNacional.sujeitoFatorR ? '28% Fator R' : '1 Salário Mínimo') + ')</option>' +
+                '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (' + (prof.simplesNacional.anexoFixo ? ('Anexo ' + prof.simplesNacional.anexoFixo + ' · 1 Salário Mínimo') : (prof.simplesNacional.sujeitoFatorR ? 'Anexo III · 28% Fator R' : 'Anexo III direto · 1 Salário Mínimo')) + ')</option>' +
                 '<option value="salario_minimo"' + (state.modoProLabore === 'salario_minimo' ? ' selected' : '') + '>1 Salário Mínimo fixo (' + fmtMoney(state.salarioMinimo) + ')</option>' +
                 '<option value="custom"' + (state.modoProLabore === 'custom' ? ' selected' : '') + '>Informar Pró-labore manualmente</option>' +
               '</select>' +
@@ -1116,8 +1128,15 @@
       '</tr>';
     }).join('');
 
-    var roadmapHtml = PROFS.ROADMAP_PROFESSIONS.map(function (item) {
-      return '<tr><td>' + esc(item.nome) + '</td><td><strong>' + esc(item.reducao) + '</strong></td></tr>';
+    var catalogRowsHtml = PROFS.PROFESSIONS.map(function (p) {
+      var r27 = TE.resolveRates({ ano: 2027, reducaoCbsPct: p.reducaoCbsPct, reducaoIbsPct: p.reducaoIbsPct });
+      return '<tr' + (p.id === prof.id ? ' class="sub-row"' : '') + '>' +
+        '<td>' + p.icone + ' <strong>' + esc(p.nome) + '</strong></td>' +
+        '<td style="font-family:var(--font-mono);font-size:11.5px;">' + esc(p.lc116) + ' / ' + esc(p.nbs) + '</td>' +
+        '<td style="font-family:var(--font-mono);font-size:11.5px;">' + esc(p.cst) + ' · ' + esc(p.cClassTrib) + '</td>' +
+        '<td class="num"><strong>-' + p.reducaoCbsPct + '%</strong></td>' +
+        '<td class="num"><strong>' + fmtPct(r27.ivaAliqEfetivaTotal) + '</strong></td>' +
+      '</tr>';
     }).join('');
 
     panel.innerHTML =
@@ -1131,9 +1150,10 @@
           '<ul style="padding-left:18px;margin:8px 0;">' +
             '<li><strong>Exclusão do ISS da Base de Cálculo (Confirmada ✅):</strong> Em <code>NfseService.java</code> (linhas 78–87), o ISS municipal não integra a base de cálculo de CBS e IBS de 2026 até 2032: <code>vBC = ValorServiço &minus; DescontoIncondicional &minus; ISS</code>. Exatamente como fazíamos no app Fisio!</li>' +
             '<li><strong>Redução de 60% para as 3 Profissões (Confirmada ✅):</strong> Na tabela oficial <code>CLASSIF_NBS_INDOP_LC</code> e <code>NBS_APLICAVEL</code> do banco RTC da Receita Federal, <strong>Fisioterapeuta</strong> (LC 116 4.08 · NBS <code>123019200</code>), <strong>Terapeuta Ocupacional</strong> (LC 116 4.08 · NBS <code>123019900</code>) e <strong>Psicólogo(a)</strong> (LC 116 4.16 · NBS <code>123019800</code>) enquadram-se no <strong>Anexo III · Saúde Humana</strong> (<code>CST 200</code>, <code>cClassTrib 200029</code>, Art. 130 LC 214/2025) com <strong>60% de redução</strong> (pagam 40% da alíquota padrão).</li>' +
-            '<li><strong>Revisão Técnica Importante (4,16% vs 4,20% em 2027–2028 ⚠️):</strong> O Senado Federal (Resolução nº 61/2026) fixou a alíquota de referência da CBS em <strong>10,50%</strong>. Porém, pelo <strong>Art. 347 da LC 214/2025</strong>, em 2027 e 2028 a CBS sofre <strong>redução de &minus;0,10 p.p.</strong> para compensar o IBS-teste de 0,10%, ficando em <strong>10,40%</strong> nominal.<br>' +
-            '&rarr; Aplicando 60% de redução: <strong>CBS efetiva = 4,16%</strong> + <strong>IBS efetivo = 0,04%</strong> (0,02% UF + 0,02% Mun) = <strong>4,20% total</strong>.<br>' +
-            '&rarr; No app Fisio da Scarlet, usamos 4,20% de CBS (40% de 10,50% sem o redutor de &minus;0,10 p.p.) + 0,04% de IBS = <strong>4,24%</strong> (diferença conservadora de R$ 0,40 a cada R$ 1.000). Aqui deixamos o <strong>padrão oficial 4,16% + 0,04% = 4,20%</strong> como default e permitimos alternar para 4,24% no seletor da Aba 1!</li>' +
+            '<li><strong>Revisão Técnica Importante (4,16% vs 4,20% em 2027–2028 ✅):</strong> O Senado Federal (Resolução nº 61/2026) fixou a alíquota de referência da CBS em <strong>10,50%</strong>. Porém, pelo <strong>Art. 347 da LC 214/2025</strong>, em 2027 e 2028 a CBS sofre <strong>redução de &minus;0,10 p.p.</strong> para compensar o IBS-teste de 0,10%, ficando em <strong>10,40%</strong> nominal.<br>' +
+            '&rarr; <strong>Saúde (&minus;60%):</strong> CBS 4,16% + IBS 0,04% = <strong>4,20%</strong> (já atualizado também no app Fisio da Scarlet!).<br>' +
+            '&rarr; <strong>Profissões Intelectuais (&minus;30% · Art. 127):</strong> CBS 7,28% + IBS 0,07% = <strong>7,35%</strong>.<br>' +
+            '&rarr; <strong>Serviços Gerais / TI (0%):</strong> CBS 10,40% + IBS 0,10% = <strong>10,50%</strong>.</li>' +
             '<li><strong>Política Numérica Oficial (ADR003 · ArredondamentoUtils.java):</strong> Arredondamento <code>HALF_EVEN</code> (ABNT NBR 5891), com 4 casas decimais na alíquota efetiva publicada e 2 casas decimais no valor fiscal de cada nota.</li>' +
           '</ul>' +
         '</div>' +
@@ -1153,12 +1173,12 @@
 
       '<div class="card">' +
         '<div class="card-head">' +
-          '<h2 class="card-title">🚀 Próximas Profissões (Expansão Planejada)</h2>' +
-          '<span class="badge neutral">Arquitetura pronta</span>' +
+          '<h2 class="card-title">📚 Tabela Oficial de Profissões Catalogadas (Base RFB · 2027–2028)</h2>' +
+          '<span class="badge green">15 profissões ativas</span>' +
         '</div>' +
         '<div class="table-wrap"><table class="tax-table">' +
-          '<thead><tr><th>Grupo Profissional</th><th>Regra LC 214/2025 (Base RFB)</th></tr></thead>' +
-          '<tbody>' + roadmapHtml + '</tbody>' +
+          '<thead><tr><th>Profissão</th><th>LC 116 / NBS</th><th>CST · cClassTrib</th><th class="num">Redução</th><th class="num">CBS+IBS (2027)</th></tr></thead>' +
+          '<tbody>' + catalogRowsHtml + '</tbody>' +
         '</table></div>' +
       '</div>';
   }
@@ -1292,7 +1312,7 @@
       ? 'Migrar para ME economiza ' + fmtMoney(cmp.economiaMensal) + '/mês'
       : 'Manter CNPJ Técnico economiza ' + fmtMoney(cmp.economiaMensal) + '/mês';
     return '🧮 *Simulação Calculadora CBS & IBS (' + r.ano + ')*\n' +
-      '• Profissão: ' + snap.profession.nome + ' (Anexo III · -60%)\n' +
+      '• Profissão: ' + snap.profession.nome + ' (' + snap.profession.categoriaCurta + ')\n' +
       '• Município: ' + (snap.muniObj ? (snap.muniObj.nome + '/' + snap.muniObj.uf) : (state.municipioCustomNome || 'Personalizado')) + '\n' +
       '• Faturamento: ' + fmtMoney(nt.valorServicoLiquido) + '\n' +
       '• ISS: ' + fmtMoney(nt.issValor) + ' | Base pós-ISS: ' + fmtMoney(nt.baseCalculo) + '\n' +
@@ -1501,7 +1521,10 @@
       }
 
       var action = target.getAttribute('data-action');
-      if (action === 'select-prof') {
+      if (action === 'filter-prof-cat') {
+        state.profCategoryFilter = target.getAttribute('data-cat') || 'all';
+        renderAll();
+      } else if (action === 'select-prof') {
         state.professionId = target.getAttribute('data-prof');
         var p = PROFS.getById(state.professionId);
         state.conselhoPjMensal = p.custoConselhoPjMensalRef;

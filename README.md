@@ -10,11 +10,10 @@ Aplicativo Web Progressivo (**PWA instalável e offline-first**) desenvolvido pa
 
 ## ✨ Funcionalidades
 
-1. **Seleção de Profissão (Base Oficial Receita Federal — Extensível):**
-   - **Fisioterapeuta** — LC 116 `4.08` · NBS `123019200` · CST `200` · `cClassTrib 200029` · **Redução 60%** (Anexo III)
-   - **Terapeuta Ocupacional** — LC 116 `4.08` · NBS `123019900` · CST `200` · `cClassTrib 200029` · **Redução 60%** (Anexo III)
-   - **Psicólogo(a)** — LC 116 `4.16` · NBS `123019800` · CST `200` · `cClassTrib 200029` · **Redução 60%** (Anexo III)
-   - Arquitetura pronta para expansão de novas profissões (60% Saúde, 30% Profissões Intelectuais Art. 127 `cClassTrib 200052` e 0% Tributação Integral `000001`).
+1. **Seleção de Profissão (15 Profissões Oficiais — Base Receita Federal):**
+   - **🩺 Saúde Humana — Redução 60% (Anexo III · Art. 130 · `cClassTrib 200029` · 4,20% em 2027–2028):** Fisioterapeuta (`123019200`), Terapeuta Ocupacional (`123019900`), Psicólogo(a) (`123019800`), Médico(a) (`123012200`), Dentista (`123012300`), Fonoaudiólogo(a) (`123019900`), Nutricionista (`123019900`) e Enfermeiro(a) (`123019100`).
+   - **📐 Profissões Intelectuais — Redução 30% (Art. 127 · `cClassTrib 200052` · 7,35% em 2027–2028):** Advogado(a) (`113012000`, com **Simples Anexo IV + CPP Patronal 20%**), Engenheiro(a) (`114031000`), Arquiteto(a) (`114021200`), Contador(a) (`113022100`) e Médico(a) Veterinário(a) (`114051200`).
+   - **💼 Serviços Gerais / TI — Alíquota Padrão 0% (`CST 000` · `cClassTrib 000001` · 10,50% em 2027–2028):** Desenvolvedor(a)/TI (`115022000`) e Consultor(a)/Prestador Geral (`114011900`).
 
 2. **Faturamento Total ou Notas Destacadas (Nota a Nota):**
    - Simule sobre o faturamento mensal único (com suporte a descontos incondicionais / glosas de planos de saúde — Art. 130, parágrafo único) **ou** lance notas individuais com seleção por checkbox e totalização oficial nota a nota.
