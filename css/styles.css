@@ -1118,6 +1118,43 @@ input:focus, select:focus {
 .val-danger { color: var(--danger); font-weight: 700; }
 .val-success { color: var(--success-ink); font-weight: 700; }
 
+.tax-table tr.jump-row {
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.tax-table tr.jump-row:hover td {
+  background: var(--primary-soft2);
+}
+
+.tax-table tr.jump-row:active td {
+  background: var(--primary-soft);
+}
+
+.edit-cue {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 11px;
+  color: var(--primary);
+  opacity: 0.72;
+  transition: opacity 0.14s ease;
+}
+
+.tax-table tr.jump-row:hover .edit-cue {
+  opacity: 1;
+}
+
+@keyframes fieldFlash {
+  0% { box-shadow: 0 0 0 0 rgba(181, 84, 46, 0.45); background: var(--primary-soft2); }
+  50% { box-shadow: 0 0 0 6px rgba(181, 84, 46, 0.18); background: var(--primary-soft2); }
+  100% { box-shadow: 0 0 0 0 rgba(181, 84, 46, 0); }
+}
+
+.field-flash {
+  animation: fieldFlash 1.4s ease;
+  border-color: var(--primary) !important;
+}
+
 /* ---------- Notes Destacadas ---------- */
 .note-card {
   border: 1px solid var(--line);

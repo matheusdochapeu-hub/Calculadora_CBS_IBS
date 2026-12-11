@@ -1024,13 +1024,14 @@
             '<h2 class="card-title">👤 CNPJ Técnico (PF)</h2>' +
             (cmp.vencedor === 'cnpj_tecnico' ? '<span class="badge terracotta">🏆 Mais Econômico</span>' : '<span class="badge neutral">PF · PFAE</span>') +
           '</div>' +
+          '<p class="card-sub" style="margin-bottom:8px;font-size:12px;">Toque em qualquer linha para ir direto ao campo de edição.</p>' +
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
-              '<tr><td>ISS Municipal</td><td class="num val-danger">' + fmtMoney(pf.iss) + '</td></tr>' +
-              '<tr><td>CBS + IBS (' + esc(prof.categoriaCurta) + ')</td><td class="num val-danger">' + fmtMoney(pf.totalCbsIbs) + '</td></tr>' +
-              '<tr><td>INSS Autônomo (Cód. ' + pf.inssCodigo + ')</td><td class="num val-danger">' + fmtMoney(pf.inss) + '</td></tr>' +
-              '<tr><td>IRPF / Carnê-Leão ' + (cmp.incluirIrpf ? '' : '(desligado)') + '</td><td class="num val-danger">' + fmtMoney(pf.irpf) + '</td></tr>' +
-              '<tr><td>Outros custos PF (e-CPF, etc.)</td><td class="num">' + fmtMoney(pf.custosExtras) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="calc" data-target="inpIssAliq" title="Clique para editar município e ISS"><td>ISS Municipal <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.iss) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="calc" data-target="selAno" title="Clique para editar ano e regra CBS/IBS"><td>CBS + IBS (' + esc(prof.categoriaCurta) + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.totalCbsIbs) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="inss" data-target="inpInssBase20" title="Clique para configurar o INSS"><td>INSS Autônomo (Cód. ' + pf.inssCodigo + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.inss) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="consolidado" data-target="inpLivroCaixa" title="Clique para ajustar IRPF e Livro-Caixa"><td>IRPF / Carnê-Leão ' + (cmp.incluirIrpf ? '' : '(desligado)') + ' <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(pf.irpf) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="meCustosCard" title="Clique para editar custos extras da PF"><td>Outros custos PF (e-CPF, etc. · mensal) <span class="edit-cue">✎</span></td><td class="num">' + fmtMoney(pf.custosExtras) + '</td></tr>' +
               '<tr class="total-row"><td>Custo Total Mensal PF (' + fmtPct(pf.cargaTotalPct) + ')</td><td class="num">' + fmtMoney(pf.custoTotalMensal) + '</td></tr>' +
               '<tr class="net-row"><td>Líquido Mensal no Bolso</td><td class="num">' + fmtMoney(pf.liquidoMensal) + '</td></tr>' +
               '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(pf.liquidoAnual) + '</strong></td></tr>' +
@@ -1043,14 +1044,15 @@
             '<h2 class="card-title">🏢 ME (Simples · Anexo ' + me.anexo + ')</h2>' +
             (cmp.vencedor === 'me' ? '<span class="badge green">🏆 Mais Econômico</span>' : '<span class="badge neutral">PJ · Simples</span>') +
           '</div>' +
+          '<p class="card-sub" style="margin-bottom:8px;font-size:12px;">Toque em qualquer linha para ir direto ao campo de edição.</p>' +
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
-              '<tr><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ')</td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
-              '<tr><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.proLabore) + ')</td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
-              (me.cppPatronalAnexoIV > 0 ? '<tr><td>CPP Patronal 20% fora do DAS (Anexo IV · Advocacia)</td><td class="num val-danger">' + fmtMoney(me.cppPatronalAnexoIV) + '</td></tr>' : '') +
-              '<tr><td>IRRF s/ Pró-labore (Lei 15.270/2025)</td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
-              '<tr><td>Honorários do Contador</td><td class="num val-danger">' + fmtMoney(me.custosFixos.contadorMensal) + '</td></tr>' +
-              '<tr><td>e-CNPJ + Alvará/Taxas + Conselho PJ + Extras</td><td class="num val-danger">' + fmtMoney(TE.round2(me.custosFixos.total - me.custosFixos.contadorMensal)) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Clique para ajustar estratégia de Pró-labore / Fator R"><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Clique para editar Pró-labore"><td>INSS s/ Pró-labore (11% de ' + fmtMoney(me.proLabore) + ') <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.inssProLabore) + '</td></tr>' +
+              (me.cppPatronalAnexoIV > 0 ? '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore"><td>CPP Patronal 20% fora do DAS (Anexo IV · Advocacia) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.cppPatronalAnexoIV) + '</td></tr>' : '') +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Clique para ajustar Pró-labore"><td>IRRF s/ Pró-labore (Lei 15.270/2025) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.irrfProLabore) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="inpContador" title="Clique para editar honorários do contador"><td>Honorários do Contador (mensal) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.custosFixos.contadorMensal) + '</td></tr>' +
+              '<tr class="jump-row" data-action="jump-edit" data-tab="comparativo" data-target="inpCertificado" title="Clique para editar e-CNPJ, Alvará, Conselho PJ e Extras (mensais)"><td>e-CNPJ + Alvará/Taxas + Conselho PJ + Extras (rateio mensal) <span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(TE.round2(me.custosFixos.total - me.custosFixos.contadorMensal)) + '</td></tr>' +
               '<tr class="total-row"><td>Custo Total Mensal ME (' + fmtPct(me.cargaTotalMePct) + ')</td><td class="num">' + fmtMoney(me.custoTotalMeMensal) + '</td></tr>' +
               '<tr class="net-row"><td>Líquido Mensal (Pró-labore + Lucro Isento)</td><td class="num">' + fmtMoney(me.liquidoMeMensal) + '</td></tr>' +
               '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(me.liquidoMeAnual) + '</strong></td></tr>' +
@@ -1060,7 +1062,7 @@
       '</div>' +
 
       '<div class="grid-2">' +
-        '<div class="card">' +
+        '<div id="meCustosCard" class="card">' +
           '<div class="card-head">' +
             '<h2 class="card-title">⚙️ Personalize Todos os Custos da ME</h2>' +
             '<span class="badge amber">Valores médios editáveis</span>' +
@@ -1624,6 +1626,32 @@
         renderTabButtons();
         persistState();
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+      } else if (action === 'jump-edit') {
+        var destTab = target.getAttribute('data-tab');
+        var destId = target.getAttribute('data-target');
+        if (destTab && destTab !== state.activeTab) {
+          state.activeTab = destTab;
+          renderTabButtons();
+          persistState();
+        }
+        setTimeout(function () {
+          var el = destId === 'meCustosCard'
+            ? (document.getElementById('inpCustosExtrasPf') || document.getElementById('meCustosCard'))
+            : (destId ? document.getElementById(destId) : null);
+          if (!el && destId === 'inpIssAliq') el = document.getElementById('inpIssFixo') || document.getElementById('inpMuniSearch');
+          if (el) {
+            try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+            el.classList.remove('field-flash');
+            void el.offsetWidth;
+            el.classList.add('field-flash');
+            if (typeof el.focus === 'function' && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) {
+              try {
+                el.focus({ preventScroll: true });
+                if (typeof el.select === 'function') el.select();
+              } catch (e) {}
+            }
+          }
+        }, 60);
       } else if (action === 'load-sim') {
         loadSimulationById(target.getAttribute('data-id'));
       } else if (action === 'del-sim') {
