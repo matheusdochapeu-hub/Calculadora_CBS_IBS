@@ -60,7 +60,7 @@
       custosExtrasPfMensal: 0.00,
 
       // ME (Simples Nacional)
-      modoProLabore: 'fator_r_auto', // 'fator_r_auto' | 'salario_minimo' | 'custom'
+      modoProLabore: 'fator_r_auto', // 'fator_r_auto' | 'mesma_base_inss' | 'todo_saldo' | 'salario_minimo' | 'custom'
       proLaboreCustom: TE.getDefaultMinWage(2027),
       contadorMensal: 350.00,
       certificadoDigitalMensal: 20.00,
@@ -112,6 +112,18 @@
     if (!PROFS.getById(base.professionId)) base.professionId = 'fisioterapeuta';
     if (base.inssCodigo !== '1163' && base.inssCodigo !== '1007') base.inssCodigo = '1163';
     if (base.issAliquotaPct < 0 || base.issAliquotaPct > 5) base.issAliquotaPct = 2.00;
+    var ENUMS = {
+      modoProLabore: ['fator_r_auto', 'mesma_base_inss', 'todo_saldo', 'salario_minimo', 'custom'],
+      issModo: ['percentual', 'fixo', 'isento'],
+      inputMode: ['faturamento', 'notas'],
+      modoRegraCbs: ['oficial_sf61', 'cheia_105', 'custom']
+    };
+    var defs = defaultState();
+    Object.keys(ENUMS).forEach(function (k) {
+      if (ENUMS[k].indexOf(base[k]) === -1) base[k] = defs[k];
+    });
+    if (base.inssBase20 < base.salarioMinimo) base.inssBase20 = base.salarioMinimo;
+    if (base.inssBase20 > base.tetoInss) base.inssBase20 = base.tetoInss;
     return base;
   }
 
@@ -506,7 +518,7 @@
           '<div class="callout-title">⚖️ Nota fiscal obrigatória cliente a cliente (não existe nota única do mês)</div>' +
           '<ul class="callout-list">' +
             '<li>A legislação <strong>não permite</strong> emitir uma única nota englobando o faturamento total do mês: é obrigatório emitir documento fiscal para <strong>cada cliente/operação</strong>, com o imposto calculado <strong>nota a nota</strong>.</li>' +
-            '<li>Mantemos este campo de <strong>Faturamento Total</strong> apenas para facilitar sua visualização rápida; para simular nota por nota, use <button type="button" class="hint-link" style="background:none;border:none;padding:0;cursor:pointer;font:inherit;" data-action="set-input-mode" data-val="notas">Lista de Notas</button>.</li>' +
+            '<li>Mantemos este campo de <strong>Faturamento Total</strong> apenas para facilitar sua visualização rápida; para simular nota por nota, use <button type="button" class="hint-link" style="background:none;border:none;padding:0;cursor:pointer;font:inherit;" data-action="set-input-mode" data-val="notas">Lista de Notas.</button></li>' +
             '<li>Consulte na lei: <a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm" target="_blank" rel="noopener noreferrer">LC nº 214/2025 · Art. 60 ↗</a> (NFS-e por operação de CBS/IBS) e <a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/l8846.htm" target="_blank" rel="noopener noreferrer">Lei nº 8.846/1994 · Arts. 1º e 2º ↗</a> (emissão no momento de cada serviço).</li>' +
           '</ul>' +
         '</div>';
@@ -758,7 +770,7 @@
             '</div>' +
             '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
               '<button type="button" class="btn" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="inss">🛡️ Configurar INSS</button>' +
-              '<button type="button" class="btn primary" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="comparativo">⚖️ Ver CNPJ Técnico vs ME &rarr;</button>' +
+              '<button type="button" class="btn primary" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="comparativo">⚖️ PF × ME &rarr;</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -780,6 +792,7 @@
     var sm3 = TE.round2(Math.min(inss.tetoInss, inss.salarioMinimo * 3));
     var fatBase = TE.round2(Math.min(inss.tetoInss, Math.max(inss.salarioMinimo, snap.noteTotals.valorServicoLiquido)));
     var curBase = Number(inss.plano1007.base);
+    var is1007 = state.inssCodigo === '1007';
 
     panel.innerHTML =
       '<div class="card highlight-primary">' +
@@ -788,11 +801,11 @@
           '<span class="badge neutral">Entre ' + fmtMoney(inss.salarioMinimo) + ' e ' + fmtMoney(inss.tetoInss) + '</span>' +
         '</div>' +
         '<div class="chip-row" style="margin-top:0;margin-bottom:14px;">' +
-          '<button type="button" class="chip' + (Math.abs(curBase - inss.salarioMinimo) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + inss.salarioMinimo + '">1 SM (' + fmtMoney(inss.salarioMinimo) + ')</button>' +
-          '<button type="button" class="chip' + (Math.abs(curBase - sm2) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + sm2 + '">2 SM</button>' +
-          '<button type="button" class="chip' + (Math.abs(curBase - sm3) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + sm3 + '">3 SM</button>' +
-          '<button type="button" class="chip' + (Math.abs(curBase - fatBase) < 0.01 && Math.abs(fatBase - inss.salarioMinimo) >= 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + fatBase + '">Meu Faturamento</button>' +
-          '<button type="button" class="chip' + (Math.abs(curBase - inss.tetoInss) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
+          '<button type="button" class="chip' + (is1007 && Math.abs(curBase - inss.salarioMinimo) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + inss.salarioMinimo + '">1 SM (' + fmtMoney(inss.salarioMinimo) + ')</button>' +
+          '<button type="button" class="chip' + (is1007 && Math.abs(curBase - sm2) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + sm2 + '">2 SM</button>' +
+          '<button type="button" class="chip' + (is1007 && Math.abs(curBase - sm3) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + sm3 + '">3 SM</button>' +
+          '<button type="button" class="chip' + (is1007 && Math.abs(curBase - fatBase) < 0.01 && Math.abs(fatBase - inss.salarioMinimo) >= 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + fatBase + '">Meu Faturamento</button>' +
+          '<button type="button" class="chip' + (is1007 && Math.abs(curBase - inss.tetoInss) < 0.01 ? ' active' : '') + '" data-action="quick-inss-base" data-val="' + inss.tetoInss + '">Teto INSS (' + fmtMoney(inss.tetoInss) + ')</button>' +
         '</div>' +
         '<div class="field-row stack-sm align-inputs">' +
           '<div class="field">' +
@@ -837,7 +850,7 @@
             '<div style="min-width:0;flex:1;">' +
               '<div class="inss-ref-lbl">Teto do INSS (' + inss.ano + ')</div>' +
               '<div class="inss-ref-val">' + fmtMoney(state.tetoInss) + '</div>' +
-              '<div class="inss-ref-sub">Oficial 2026: R$ 8.475,55 · Previsão 2027: ~R$ 8.930,00</div>' +
+              '<div class="inss-ref-sub">' + (inss.ano <= 2026 ? 'Valor oficial (Portaria MPS/MF)' : 'Previsão (oficial 2026: R$ 8.475,55)') + '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -901,8 +914,8 @@
           '<h2 class="card-title">🔗 Próximos Passos</h2>' +
         '</div>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-          '<button type="button" class="btn primary" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="consolidado">📊 Ver Consolidado &rarr;</button>' +
-          '<button type="button" class="btn" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="comparativo">⚖️ Ver CNPJ Técnico vs ME &rarr;</button>' +
+          '<button type="button" class="btn primary" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="consolidado">📊 Consolidado &rarr;</button>' +
+          '<button type="button" class="btn" style="flex:1;min-width:150px;" data-action="go-tab" data-tab="comparativo">⚖️ PF × ME &rarr;</button>' +
         '</div>' +
       '</div>';
   }
@@ -1173,6 +1186,13 @@
               '<tr><td><strong>Líquido Anual (×12)</strong></td><td class="num"><strong>' + fmtMoney(pf.liquidoAnual) + '</strong></td></tr>' +
             '</tbody>' +
           '</table></div>' +
+          '<div class="callout neutral" style="margin-top:12px;margin-bottom:0;font-size:12px;">' +
+            '<div class="callout-title">💼 Composição do Líquido na PF</div>' +
+            '<ul class="callout-list">' +
+              '<li><strong>Tudo é rendimento de pessoa física:</strong> o faturamento entra no Carnê-Leão' + (cmp.incluirIrpf ? ' (IRPF ' + fmtMoney(pf.irpf) + ')' : '') + '. Não existe parcela isenta como os dividendos da ME.</li>' +
+              '<li><strong>Contribuição para aposentadoria:</strong> INSS ' + (pf.inssCodigo === '1007' ? '20%' : '11%') + ' sobre ' + fmtMoney(pf.inssBase) + ' (Cód. ' + pf.inssCodigo + ')' + (pf.inssCodigo === '1163' ? ', só aposentadoria por idade com 1 salário mínimo.' : '.') + '</li>' +
+            '</ul>' +
+          '</div>' +
         '</div>' +
 
         '<div class="card' + (cmp.vencedor === 'me' ? ' highlight-green' : '') + '">' +
@@ -1258,7 +1278,7 @@
           '</div>' +
 
           '<div class="field">' +
-            '<label for="inpContador">Honorários de Contabilidade (ME) — Valor mensal (R$)</label>' +
+            '<label for="inpContador">Honorários do Contador (mensal)</label>' +
             '<div class="money-input"><span class="prefix">R$</span>' +
               '<input id="inpContador" type="number" step="10" min="0" inputmode="decimal" value="' + Number(state.contadorMensal).toFixed(2) + '">' +
             '</div>' +
@@ -2124,6 +2144,10 @@
         state.inssBase20 = Math.max(state.salarioMinimo, Math.min(state.tetoInss, parseFloat(t.value) || state.salarioMinimo));
         state.inssCodigo = '1007';
         renderAll();
+      } else if (t.id === 'rngInssBase20') {
+        state.inssBase20 = Math.max(state.salarioMinimo, Math.min(state.tetoInss, parseFloat(t.value) || state.salarioMinimo));
+        state.inssCodigo = '1007';
+        renderAll();
       } else if (t.id === 'inpLivroCaixa') {
         state.livroCaixaMensal = Math.max(0, parseFloat(t.value) || 0);
         renderAll();
@@ -2179,9 +2203,14 @@
           dd.classList.remove('hidden');
         }
       } else if (t.id === 'rngInssBase20') {
-        state.inssBase20 = parseFloat(t.value) || state.salarioMinimo;
+        // Durante o arraste só atualiza os valores visíveis (re-render completo quebraria o arraste no celular)
+        var vRng = TE.round2(parseFloat(t.value) || state.salarioMinimo);
+        state.inssBase20 = vRng;
         state.inssCodigo = '1007';
-        renderAll();
+        var inpB = document.getElementById('inpInssBase20');
+        if (inpB) inpB.value = vRng.toFixed(2);
+        var boxV = t.parentNode ? t.parentNode.querySelector('.value-display-box') : null;
+        if (boxV) boxV.innerHTML = fmtMoney(TE.round2(vRng * 0.20)) + ' <span>/mês</span>';
       }
     });
 
