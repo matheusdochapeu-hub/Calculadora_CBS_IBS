@@ -209,6 +209,7 @@ test('11. Comparativo CNPJ Técnico vs ME + Break-Even (faturamento baixo favore
     incluirIrpf: true,
     livroCaixaMensal: 0.00,
     sujeitoFatorR: true,
+    modoProLabore: 'fator_r_auto',
     contadorMensal: 350.00,
     certificadoDigitalMensal: 20.00,
     taxasPrefeituraMensal: 25.00,
@@ -293,6 +294,7 @@ test('14. Advocacia no Simples Nacional usa Anexo IV (4,5%) + CPP Patronal 20% f
     tetoInss: 8930.00,
     sujeitoFatorR: adv.simplesNacional.sujeitoFatorR,
     anexoFixo: adv.simplesNacional.anexoFixo,
+    modoProLabore: 'fator_r_auto',
     contadorMensal: 350.00,
     certificadoDigitalMensal: 20.00,
     taxasPrefeituraMensal: 25.00,
@@ -332,7 +334,23 @@ test('15. ME: Fator R sobre saldo disponível, pró-labore manual (R$ 5.500), me
   assert.strictEqual(meManual.lucroDistribuivel, 730.00); // 6230 - 5500
   assert.strictEqual(TE.round2(meManual.proLaboreLiquido + meManual.lucroDistribuivel), meManual.liquidoMeMensal);
 
-  // Modo "todo_saldo": 100% do saldo pós-DAS e custos fixos vira pró-labore (lucro distribuível = 0)
+  // Sem passar modoProLabore, o padrão deve ser 'todo_saldo' ("Mais INSS": 100% do saldo pós-DAS como pró-labore)
+  const mePadrao = TE.calculateMeSimples({
+    ano: 2027,
+    faturamentoMensal: 7000.00,
+    salarioMinimo: 1744.00,
+    tetoInss: 8930.00,
+    sujeitoFatorR: true,
+    contadorMensal: 250.00,
+    certificadoDigitalMensal: 20.00,
+    taxasPrefeituraMensal: 25.00,
+    conselhoPjMensal: 55.00
+  });
+  assert.strictEqual(mePadrao.modoProLabore, 'todo_saldo');
+  assert.strictEqual(mePadrao.proLabore, 6230.00);
+  assert.strictEqual(mePadrao.lucroDistribuivel, 0);
+
+  // Modo "todo_saldo" explícito: 100% do saldo pós-DAS e custos fixos vira pró-labore (lucro distribuível = 0)
   const meTodo = TE.calculateMeSimples({
     ano: 2027,
     faturamentoMensal: 7000.00,

@@ -60,8 +60,8 @@
       dependentes: 0,
       custosExtrasPfMensal: 0.00,
 
-      // ME (Simples Nacional)
-      modoProLabore: 'fator_r_auto', // 'fator_r_auto' | 'mesma_base_inss' | 'todo_saldo' | 'salario_minimo' | 'custom'
+      // ME (Simples Nacional) — padrão 'todo_saldo' ("Mais INSS") para priorizar contribuição previdenciária
+      modoProLabore: 'todo_saldo', // 'todo_saldo' | 'fator_r_auto' | 'mesma_base_inss' | 'salario_minimo' | 'custom'
       proLaboreCustom: TE.getDefaultMinWage(2027),
       contadorMensal: 350.00,
       certificadoDigitalMensal: 20.00,
@@ -2044,7 +2044,7 @@
         state.contadorMensal = parseFloat(target.getAttribute('data-val')) || 0;
         renderAll();
       } else if (action === 'set-pl-mode') {
-        state.modoProLabore = target.getAttribute('data-val') || 'fator_r_auto';
+        state.modoProLabore = target.getAttribute('data-val') || 'todo_saldo';
         renderAll();
       } else if (action === 'toggle-anual') {
         state.showAnualConsolidado = !state.showAnualConsolidado;

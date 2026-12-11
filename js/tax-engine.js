@@ -687,7 +687,7 @@
 
     var sujeitoFatorR = p.sujeitoFatorR !== false;
     var anexoFixo = p.anexoFixo || null; // ex.: 'IV' para Advocacia
-    var modoProLabore = p.modoProLabore || 'fator_r_auto'; // 'fator_r_auto' | 'mesma_base_inss' | 'todo_saldo' | 'salario_minimo' | 'custom'
+    var modoProLabore = p.modoProLabore || 'todo_saldo'; // 'todo_saldo' | 'fator_r_auto' | 'mesma_base_inss' | 'salario_minimo' | 'custom'
 
     // Custos fixos e operacionais da ME (todos editáveis)
     var contadorMensal = round2(Math.max(0, isFinite(Number(p.contadorMensal)) ? Number(p.contadorMensal) : 350.00));
