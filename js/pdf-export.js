@@ -153,6 +153,7 @@
     drawRow('ME Simples Nacional — DAS (Anexo ' + cmp.me.anexo + ' · ' + fmtPct(cmp.me.simplesInfo.aliqEfetivaPct) + ')', fmtMoney(cmp.me.dasMensal));
     drawRow('ME — INSS s/ Pró-labore (11% de ' + fmtMoney(cmp.me.proLabore) + ')' + (cmp.me.cppPatronalAnexoIV > 0 ? ' + CPP 20% (Anexo IV)' : '') + ' + IRRF', fmtMoney(cmp.me.inssProLabore + (cmp.me.cppPatronalAnexoIV || 0) + cmp.me.irrfProLabore));
     drawRow('ME — Contador (' + fmtMoney(cmp.me.custosFixos.contadorMensal) + ') + e-CNPJ + Taxas + Conselho PJ', fmtMoney(cmp.me.custosFixos.total));
+    drawRow('ME — Retirada: Pró-labore ' + fmtMoney(cmp.me.proLabore) + ' + Dividendos isentos', fmtMoney(cmp.me.lucroDistribuivel));
     drawRow('TOTAL CUSTO MENSAL · ME (SIMPLES NACIONAL)', fmtMoney(cmp.me.custoTotalMeMensal) + ' (' + fmtPct(cmp.me.cargaTotalMePct) + ') · Líquido: ' + fmtMoney(cmp.me.liquidoMeMensal), { bold: true, bg: [235, 242, 255] });
 
     var verdictText = cmp.vencedor === 'me'

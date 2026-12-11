@@ -1177,6 +1177,17 @@
             '<h2 class="card-title">🏢 ME (Simples · Anexo ' + me.anexo + ')</h2>' +
             (cmp.vencedor === 'me' ? '<span class="badge green">🏆 Mais Econômico</span>' : '<span class="badge neutral">PJ · Simples</span>') +
           '</div>' +
+          '<div class="me-dist-box">' +
+            '<div class="me-dist-head">' +
+              '<span class="me-dist-label">Como retirar o dinheiro da ME?</span>' +
+              '<span class="me-dist-tag">Dividendos: ' + fmtMoney(me.lucroDistribuivel) + '</span>' +
+            '</div>' +
+            '<div class="me-dist-grid" role="group" aria-label="Estratégia de retirada da ME">' +
+              '<button type="button" class="me-dist-btn' + (state.modoProLabore === 'fator_r_auto' ? ' active' : '') + '" data-action="set-pl-mode" data-val="fator_r_auto"><strong>Menos INSS</strong><span>Pró-labore mínimo + dividendos</span></button>' +
+              '<button type="button" class="me-dist-btn' + (state.modoProLabore === 'mesma_base_inss' ? ' active' : '') + '" data-action="set-pl-mode" data-val="mesma_base_inss"><strong>INSS igual à PF</strong><span>Base ' + fmtMoney(pf.inssBase) + ' + dividendos</span></button>' +
+              '<button type="button" class="me-dist-btn' + (state.modoProLabore === 'todo_saldo' ? ' active' : '') + '" data-action="set-pl-mode" data-val="todo_saldo"><strong>Mais INSS</strong><span>Tudo pró-labore · zero dividendos</span></button>' +
+            '</div>' +
+          '</div>' +
           '<div class="table-wrap"><table class="tax-table">' +
             '<tbody>' +
               '<tr class="jump-row" tabindex="0" data-action="jump-edit" data-tab="comparativo" data-target="selModoProLabore" title="Ajustar Pró-labore / Fator R"><td>DAS Simples Nacional (Anexo ' + me.anexo + ' · ' + fmtPct(me.simplesInfo.aliqEfetivaPct) + ')&nbsp;<span class="edit-cue">✎</span></td><td class="num val-danger">' + fmtMoney(me.dasMensal) + '</td></tr>' +
@@ -1195,7 +1206,8 @@
             '<div class="callout-title">💼 Composição do Líquido na ME (Fator R: ' + fmtPct(me.fatorRPct) + ')</div>' +
             '<ul class="callout-list">' +
               '<li><strong>Pró-labore bruto:</strong> ' + fmtMoney(me.proLabore) + ' &rarr; <strong>líquido ' + fmtMoney(me.proLaboreLiquido) + '</strong> (após INSS e IRRF).</li>' +
-              '<li><strong>Lucro distribuível isento:</strong> ' + fmtMoney(me.lucroDistribuivel) + ' (saldo pós-DAS/custos menos o pró-labore).</li>' +
+              '<li><strong>Dividendos (lucro isento):</strong> ' + fmtMoney(me.lucroDistribuivel) + (me.lucroDistribuivel > 0 ? ' — sem INSS e sem IR (LC 123/2006, Art. 14, com escrituração contábil; Lei 15.270/2025 só tributa acima de R$ 50 mil/mês).' : ' — você optou por retirar tudo como pró-labore.') + '</li>' +
+              '<li><strong>Contribuição para aposentadoria:</strong> INSS sobre ' + fmtMoney(me.baseInssProLabore) + (me.baseInssProLabore >= state.tetoInss - 0.01 ? ' (teto do INSS).' : '.') + ' Dividendos não contam para o benefício do INSS.</li>' +
               (me.proLaboreLimitadoPeloSaldo ? '<li><strong>Atenção:</strong> o pró-labore foi limitado ao saldo disponível da ME (' + fmtMoney(me.saldoAntesRetirada) + ').</li>' : '') +
             '</ul>' +
           '</div>' +
@@ -1268,7 +1280,7 @@
               '<select id="selModoProLabore">' +
                 '<option value="fator_r_auto"' + (state.modoProLabore === 'fator_r_auto' ? ' selected' : '') + '>Otimizado (' + (prof.simplesNacional.anexoFixo ? ('Anexo ' + prof.simplesNacional.anexoFixo + ' · 1 SM') : (prof.simplesNacional.sujeitoFatorR ? 'Fator R · 28% + Lucro Isento' : 'Anexo III · 1 SM')) + ')</option>' +
                 '<option value="mesma_base_inss"' + (state.modoProLabore === 'mesma_base_inss' ? ' selected' : '') + '>Mesma base do meu INSS PF (' + fmtMoney(snap.inssCalc.selecionado.base) + ')</option>' +
-                '<option value="todo_saldo"' + (state.modoProLabore === 'todo_saldo' ? ' selected' : '') + '>Todo o saldo pós-DAS como Pró-labore</option>' +
+                '<option value="todo_saldo"' + (state.modoProLabore === 'todo_saldo' ? ' selected' : '') + '>Todo o saldo como Pró-labore (zero dividendos)</option>' +
                 '<option value="salario_minimo"' + (state.modoProLabore === 'salario_minimo' ? ' selected' : '') + '>1 Salário Mínimo fixo (' + fmtMoney(state.salarioMinimo) + ')</option>' +
                 '<option value="custom"' + (state.modoProLabore === 'custom' ? ' selected' : '') + '>Informar Pró-labore manualmente</option>' +
               '</select>' +
@@ -1953,6 +1965,9 @@
         renderAll();
       } else if (action === 'quick-contador') {
         state.contadorMensal = parseFloat(target.getAttribute('data-val')) || 0;
+        renderAll();
+      } else if (action === 'set-pl-mode') {
+        state.modoProLabore = target.getAttribute('data-val') || 'fator_r_auto';
         renderAll();
       } else if (action === 'toggle-anual') {
         state.showAnualConsolidado = !state.showAnualConsolidado;

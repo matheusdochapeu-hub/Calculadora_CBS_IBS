@@ -862,6 +862,7 @@
         ibs: noteCalc.ibsValor,
         totalCbsIbs: noteCalc.totalCbsIbs,
         inss: inssCalc.selecionado.valorMensal,
+        inssBase: inssCalc.selecionado.base,
         inssCodigo: inssCalc.codigoSelecionado,
         irpf: irpfConsiderado,
         irpfDetalhes: irpfCalc,

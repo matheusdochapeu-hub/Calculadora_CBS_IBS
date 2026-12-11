@@ -1504,6 +1504,117 @@ input:focus, select:focus {
   transition: opacity 0.14s ease;
 }
 
+/* ---------- Seletor Dividendos vs INSS no Card da ME ---------- */
+.me-dist-box {
+  margin-bottom: 14px;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+
+.me-dist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+
+.me-dist-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.me-dist-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--success-ink);
+  background: var(--success-soft);
+  border: 1px solid var(--success-line);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.me-dist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.me-dist-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  border-radius: 9px;
+  padding: 8px 6px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.me-dist-btn strong {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.me-dist-btn span {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+.me-dist-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft2);
+}
+
+.me-dist-btn:active {
+  transform: scale(0.98);
+}
+
+.me-dist-btn.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-primary);
+}
+
+.me-dist-btn.active strong,
+.me-dist-btn.active span {
+  color: #FFFFFF;
+}
+
+.me-dist-btn.active span {
+  opacity: 0.9;
+}
+
+@media (max-width: 460px) {
+  .me-dist-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .me-dist-btn {
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
+    min-height: 42px;
+    padding: 8px 11px;
+  }
+}
+
 .tax-table tr.jump-row:hover .edit-cue {
   opacity: 1;
 }
