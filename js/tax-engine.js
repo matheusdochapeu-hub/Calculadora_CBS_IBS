@@ -768,7 +768,9 @@
     });
 
     var irpfConsiderado = incluirIrpf ? irpfCalc.impostoDevido : 0;
-    var nanoDispensa = (faturamentoMensal * 12) <= NANO_LIMIT_ANNUAL && (Number(p.ano) || 2027) <= 2028;
+    // Profissionais liberais regulamentados não podem se enquadrar como Nanoempreendedor
+    // (LC 214/2025, Art. 26, IV c/c LC 123/2006, Art. 18-A, §§ 4º e 4º-B — mesmas vedações do MEI).
+    var nanoDispensa = false;
 
     var pfTotalTributos = round2(noteCalc.issValor + noteCalc.totalCbsIbs + inssCalc.selecionado.valorMensal + irpfConsiderado);
     var pfCustoTotalMensal = round2(pfTotalTributos + custosExtrasPfMensal);

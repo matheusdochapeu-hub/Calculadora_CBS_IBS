@@ -17,7 +17,7 @@ Aplicativo Web Progressivo (**PWA instalável e offline-first**) desenvolvido pa
 
 2. **Faturamento Total ou Notas Destacadas (Nota a Nota):**
    - Simule sobre o faturamento mensal único (com suporte a descontos incondicionais / glosas de planos de saúde — Art. 130, parágrafo único) **ou** lance notas individuais com seleção por checkbox e totalização oficial nota a nota.
-   - Alerta inteligente de **Nanoempreendedor** (faturamento anual ≤ R$ 40.500 / R$ 3.375/mês, dispensado de CNPJ Técnico e CBS/IBS até 31/12/2028 conforme Ato Conjunto RFB/CGIBS nº 6/2026).
+   - Aviso legal sobre a **obrigatoriedade de emissão de NFS-e cliente a cliente** (LC 214/2025 Art. 60 + Lei 8.846/1994) e **vedação ao MEI e Nanoempreendedor** para profissionais liberais regulamentados (LC 214/2025 Art. 26, IV c/c LC 123/2006 Art. 18-A, §§ 4º e 4º-B).
 
 3. **Base Interna de Municípios & ISS Municipal:**
    - **Todos os 5.571 municípios brasileiros** (100% do Brasil) com código IBGE oficial extraído diretamente do banco da Receita Federal (`calculadora-rtc-oficial.db`), busca instantânea sem acento (por cidade, UF ou IBGE), 126 capitais/polos com alíquota curada, atalhos rápidos de ISS (`2%`, `2,5%`, `3%`, `3,5%`, `4%`, `5%`), modo **ISS Fixo Autônomo** e suporte a entrada manual.
@@ -26,7 +26,7 @@ Aplicativo Web Progressivo (**PWA instalável e offline-first**) desenvolvido pa
    - Reproduz fielmente `NfseService.java` (exclusão do ISS da base de cálculo de 2026 a 2032), `CalculoCbsIbsService.java` e `ArredondamentoUtils.java` (`HALF_EVEN` / ABNT NBR 5891).
    - Cronograma completo **2026 a 2033** e seletor transparente entre:
      - **Padrão Oficial 2027–2028 (Resolução SF nº 61/2026 + Art. 347 LC 214/2025):** CBS `10,40%` (`10,50% − 0,10 p.p.`) + IBS `0,10%` (`0,05% UF + 0,05% Mun`) → com 60% de redução = **CBS 4,16% + IBS 0,04% = 4,20%**.
-     - **Modo Comparativo App Fisio (sem redutor −0,10 p.p.):** CBS `10,50%` → **4,20%** + IBS **0,04%** = **4,24%**.
+     - **Modo sem redutor −0,10 p.p.:** CBS `10,50%` → **4,20%** + IBS **0,04%** = **4,24%**.
 
 5. **Aba Dedicada de INSS (Cód. 1163 vs Cód. 1007):**
    - Comparativo completo entre **Plano Simplificado (Cód. 1163 · 11% s/ Salário Mínimo)** e **Plano Normal / Geral (Cód. 1007 · 20% sobre salário de contribuição entre SM e Teto)**, com tabela explicando aposentadoria por idade vs tempo de contribuição, CTC, auxílio-doença e dedução no IRPF.

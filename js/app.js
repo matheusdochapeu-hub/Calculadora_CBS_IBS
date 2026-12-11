@@ -523,19 +523,8 @@
         (notesListHtml || '<div class="callout neutral">Adicione uma ou mais notas acima para ver o cálculo nota a nota (ISS, Base pós-ISS, CBS e IBS).</div>');
     }
 
-    // Banner Nanoempreendedor
-    var nanoBanner = '';
-    if (nt.valorServicoLiquido > 0 && (nt.valorServicoLiquido * 12) <= TE.NANO_LIMIT_ANNUAL && r.ano <= 2028) {
-      nanoBanner = '<div class="callout success">' +
-        '<div class="callout-title">🌿 Faixa de Nanoempreendedor (LC 214/2025 · Ato RFB/CGIBS nº 6/2026)</div>' +
-        '<ul class="callout-list">' +
-          '<li>Faturamento simulado: <strong>' + fmtMoney(nt.valorServicoLiquido) + '/mês</strong> (' + fmtMoney(nt.valorServicoLiquido * 12) + '/ano ≤ limite de R$ 40.500/ano).</li>' +
-          '<li>Enquadrado como <strong>Nanoempreendedor</strong>, fica <strong>dispensado de CBS, IBS e CNPJ Técnico até 31/12/2028</strong> (salvo opção voluntária).</li>' +
-          '<li>Abaixo mostramos a simulação completa caso você opte pelo regime ou ultrapasse o limite.</li>' +
-        '</ul>' +
-      '</div>';
-    }
-
+    // Profissionais liberais regulamentados NÃO podem ser Nanoempreendedor
+    // (LC 214/2025, Art. 26, IV c/c LC 123/2006, Art. 18-A, §§ 4º e 4º-B).
     var testYearBanner = r.schedule.isTestYear
       ? '<div class="callout info">' +
           '<div class="callout-title">🧪 Ano-Teste 2026 (Alíquotas Oficiais RFB)</div>' +
@@ -668,7 +657,6 @@
         '</div>' +
 
         '<div class="sticky-col">' +
-          nanoBanner +
           testYearBanner +
           '<div class="kpi-grid">' +
             '<div class="kpi primary kpi-jump" role="button" tabindex="0" data-action="jump-edit" data-tab="calc" data-target="inpFaturamento" title="Clique para editar o faturamento ou notas">' +
@@ -1290,7 +1278,7 @@
     var govLinks = [
       {
         title: 'Lei Complementar nº 214/2025 (Reforma Tributária)',
-        desc: 'Texto oficial da CBS, IBS, Anexo III (Saúde -60%), Art. 127 (Intelectuais -30%) e Nanoempreendedor.',
+        desc: 'Texto oficial da CBS, IBS, Anexo III (Saúde -60%), Art. 127 (Intelectuais -30%), Art. 26 (regras do Nanoempreendedor) e Art. 60 (NFS-e por operação).',
         url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm',
         domain: 'planalto.gov.br'
       },
@@ -1335,6 +1323,18 @@
         desc: 'Portal oficial para consultar contribuições e emitir guias Cód. 1163 (11%) ou Cód. 1007 (20%).',
         url: 'https://meu.inss.gov.br/',
         domain: 'meu.inss.gov.br'
+      },
+      {
+        title: 'Lei nº 8.846/1994 (Nota Fiscal por Operação)',
+        desc: 'Arts. 1º e 2º: obrigatoriedade de emitir nota fiscal ou recibo a cada serviço prestado (vedada nota única do mês).',
+        url: 'https://www.planalto.gov.br/ccivil_03/leis/l8846.htm',
+        domain: 'planalto.gov.br'
+      },
+      {
+        title: 'Decreto nº 9.580/2018 (RIR · Livro-Caixa PF)',
+        desc: 'Art. 68: regras oficiais das despesas dedutíveis no Livro-Caixa do profissional autônomo no IRPF.',
+        url: 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/decreto/d9580.htm',
+        domain: 'planalto.gov.br'
       }
     ];
 
@@ -1374,8 +1374,10 @@
             '<li><strong>Benefício LC 214/2025:</strong> ' + reducaoResumo + ' (' + esc(prof.categoriaLabel) + ').</li>' +
             '<li><strong>Alíquotas em 2027–2028:</strong> CBS efetiva de <strong>' + fmtPct(r27.cbsAliqEfetiva) + '</strong> + IBS efetivo de <strong>' + fmtPct(r27.ibsAliqEfetiva) + '</strong> = <strong>' + fmtPct(r27.ivaAliqEfetivaTotal) + '</strong> (Resolução SF nº 61/2026 + redutor de &minus;0,10 p.p. do Art. 347).</li>' +
             '<li><strong>Base de Cálculo (desconto do ISS):</strong> de 2026 a 2032, o ISS municipal <strong>não integra</strong> a base de CBS e IBS (<code>Base = Valor da Nota &minus; Descontos/Glosas &minus; ISS</code>).</li>' +
+            '<li><strong>Emissão cliente a cliente (sem nota única):</strong> é obrigatório emitir NFS-e para cada atendimento/operação, com apuração nota a nota (<a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm" target="_blank" rel="noopener noreferrer">LC 214/2025 · Art. 60 ↗</a> e <a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/l8846.htm" target="_blank" rel="noopener noreferrer">Lei 8.846/1994 ↗</a>).</li>' +
+            '<li><strong>Vedação ao MEI e ao Nanoempreendedor:</strong> profissionais liberais de profissões regulamentadas/intelectuais <strong>não podem ser MEI nem Nanoempreendedor</strong> (<a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm" target="_blank" rel="noopener noreferrer">LC 214/2025 · Art. 26, IV ↗</a> c/c <a class="hint-link" href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm" target="_blank" rel="noopener noreferrer">LC 123/2006 · Art. 18-A, §§ 4º e 4º-B ↗</a>). Não há dispensa de CBS/IBS por faixa de faturamento — a atuação ocorre via <strong>CNPJ Técnico (PF)</strong> ou <strong>ME (Simples Nacional)</strong>.</li>' +
             '<li><strong>Simples Nacional (ME):</strong> ' + esc(prof.simplesNacional.notaFatorR) + '</li>' +
-            '<li><strong>Nanoempreendedor:</strong> se faturar até <strong>R$ 40.500/ano</strong> (R$ 3.375/mês), fica dispensado de CNPJ Técnico, CBS e IBS até 31/12/2028 (Ato RFB/CGIBS nº 6/2026).</li>' +
+            '<li><strong>INSS dedutível no IRPF:</strong> o INSS pago como autônomo (Cód. 1163 ou 1007) é 100% dedutível no Carnê-Leão, comparado automaticamente com o Desconto Simplificado (R$ 607,20).</li>' +
             '<li><strong>Arredondamento oficial:</strong> padrão ABNT NBR 5891 (<code>HALF_EVEN</code>), 4 casas nas alíquotas e 2 casas nos valores em reais.</li>' +
           '</ul>' +
         '</div>' +
