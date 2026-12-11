@@ -538,7 +538,8 @@
 
     // Rendimento tributável após livro-caixa (despesas operacionais dedutíveis do autônomo)
     var rendimentoAposLivroCaixa = round2(Math.max(0, rendimentoBruto - livroCaixa));
-    var deducoesLegais = round2(inssDedutivel + (dependentes * IRPF_DEDUCAO_DEPENDENTE));
+    var deducaoDependentes = round2(dependentes * IRPF_DEDUCAO_DEPENDENTE);
+    var deducoesLegais = round2(inssDedutivel + deducaoDependentes);
     var usaSimplificado = IRPF_DESCONTO_SIMPLIFICADO > deducoesLegais;
     var deducaoAplicada = usaSimplificado ? IRPF_DESCONTO_SIMPLIFICADO : deducoesLegais;
     var baseCalculo = round2(Math.max(0, rendimentoAposLivroCaixa - deducaoAplicada));
@@ -574,7 +575,10 @@
       rendimentoBruto: rendimentoBruto,
       livroCaixa: livroCaixa,
       rendimentoAposLivroCaixa: rendimentoAposLivroCaixa,
+      inssDedutivel: inssDedutivel,
+      deducaoDependentes: deducaoDependentes,
       deducoesLegais: deducoesLegais,
+      descontoSimplificado: IRPF_DESCONTO_SIMPLIFICADO,
       deducaoAplicada: deducaoAplicada,
       usaSimplificado: usaSimplificado,
       baseCalculo: baseCalculo,

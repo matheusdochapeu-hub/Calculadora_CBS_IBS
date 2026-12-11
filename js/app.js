@@ -54,7 +54,7 @@
 
       // IRPF / Consolidado / Comparativo PF vs ME
       incluirIrpf: true,
-      livroCaixaMensal: 400.00,
+      livroCaixaMensal: 0.00,
       dependentes: 0,
       custosExtrasPfMensal: 0.00,
 
@@ -930,7 +930,7 @@
             '<div class="money-input"><span class="prefix">R$</span>' +
               '<input id="inpLivroCaixa" type="number" step="10" min="0" inputmode="decimal" value="' + Number(state.livroCaixaMensal).toFixed(2) + '">' +
             '</div>' +
-            '<div class="hint">Aluguel do consultório, água, luz, materiais, anuidade do conselho, etc.</div>' +
+            '<div class="hint">Despesas essenciais do consultório/atividade. <a class="hint-link" href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/carne-leao" target="_blank" rel="noopener noreferrer">Ver regras na Receita Federal ↗</a></div>' +
           '</div>' +
           '<div class="field">' +
             '<label for="inpDependentes">Dependentes no IRPF</label>' +
@@ -938,12 +938,46 @@
             '<div class="hint">Dedução legal de R$ 189,59 por dependente/mês.</div>' +
           '</div>' +
         '</div>' +
+
+        '<div class="deduction-guide">' +
+          '<div class="deduction-head">' +
+            '<div class="deduction-title">📋 O que pode ser deduzido no Livro-Caixa</div>' +
+            '<a class="hint-link" style="font-size:12px;" href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/decreto/d9580.htm" target="_blank" rel="noopener noreferrer">Decreto 9.580/2018 (RIR · Art. 68) ↗</a>' +
+          '</div>' +
+          '<div class="deduction-cols">' +
+            '<div class="deduction-col ok">' +
+              '<div class="deduction-col-title">✅ Pode deduzir (com nota/recibo)</div>' +
+              '<ul>' +
+                '<li>Aluguel, condomínio e IPTU do consultório/escritório</li>' +
+                '<li>Água, luz, telefone e internet do local de trabalho</li>' +
+                '<li>Materiais de consumo, insumos e limpeza da atividade</li>' +
+                '<li>Anuidade do conselho (' + esc(snap.profession.conselho) + ') e associações de classe</li>' +
+                '<li>Salários e encargos de funcionários CLT (se houver)</li>' +
+                '<li>Cursos, congressos e divulgação profissional</li>' +
+              '</ul>' +
+            '</div>' +
+            '<div class="deduction-col no">' +
+              '<div class="deduction-col-title">❌ Não pode deduzir</div>' +
+              '<ul>' +
+                '<li>Despesas pessoais (moradia, alimentação, roupas comuns)</li>' +
+                '<li>Combustível, estacionamento e locomoção ao trabalho</li>' +
+                '<li>Compra de imóveis, veículos ou equipamentos duráveis</li>' +
+                '<li>O próprio IRPF ou despesas sem comprovante idôneo</li>' +
+              '</ul>' +
+            '</div>' +
+          '</div>' +
+          '<div class="deduction-foot">💡 <strong>E o INSS?</strong> O INSS pago como autônomo <strong>deduz 100% do IRPF</strong>, mas não deve ser digitado no Livro-Caixa — ele já entra automaticamente no cálculo abaixo.</div>' +
+        '</div>' +
+
         '<div class="callout neutral" style="margin-bottom:0;font-size:12.5px;">' +
           '<div class="callout-title">🧾 Resumo da Apuração IRPF</div>' +
           '<ul class="callout-list">' +
             '<li>Faixa atual: <strong>' + esc(pf.irpfDetalhes.faixaLei15270) + '</strong>.</li>' +
-            '<li>Rendimento após Livro-Caixa: <strong>' + fmtMoney(pf.irpfDetalhes.rendimentoAposLivroCaixa) + '</strong>.</li>' +
-            '<li>Dedução aplicada (' + (pf.irpfDetalhes.usaSimplificado ? 'Desconto Simplificado' : 'INSS + Dependentes') + '): <strong>' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong>.</li>' +
+            '<li>Rendimento após Livro-Caixa: <strong>' + fmtMoney(pf.irpfDetalhes.rendimentoAposLivroCaixa) + '</strong>' + (pf.irpfDetalhes.livroCaixa > 0 ? ' (abatidos ' + fmtMoney(pf.irpfDetalhes.livroCaixa) + ' de Livro-Caixa)' : '') + '.</li>' +
+            '<li><strong>INSS dedutível considerado (Cód. ' + pf.inssCodigo + '):</strong> <strong>' + fmtMoney(pf.irpfDetalhes.inssDedutivel) + '</strong>' + (pf.irpfDetalhes.deducaoDependentes > 0 ? ' + Dependentes: <strong>' + fmtMoney(pf.irpfDetalhes.deducaoDependentes) + '</strong> = <strong>' + fmtMoney(pf.irpfDetalhes.deducoesLegais) + '</strong>' : '') + '.</li>' +
+            (pf.irpfDetalhes.usaSimplificado
+              ? '<li>Dedução aplicada (automática · maior benefício): <strong>Desconto Simplificado de ' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong> — escolhido por ser maior que suas deduções legais (' + fmtMoney(pf.irpfDetalhes.deducoesLegais) + '). Acima de ' + fmtMoney(pf.irpfDetalhes.descontoSimplificado) + ', o INSS integral passa a abater automaticamente.</li>'
+              : '<li>Dedução aplicada (automática · maior benefício): <strong>Deduções Legais de ' + fmtMoney(pf.irpfDetalhes.deducaoAplicada) + '</strong> (INSS + Dependentes) — escolhido por superar o Desconto Simplificado (' + fmtMoney(pf.irpfDetalhes.descontoSimplificado) + ').</li>') +
             '<li>IRPF devido estimado: <strong>' + fmtMoney(pf.irpfDetalhes.impostoDevido) + '</strong>.</li>' +
           '</ul>' +
         '</div>' +

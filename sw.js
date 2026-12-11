@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calc-cbs-ibs-v18';
+const CACHE_NAME = 'calc-cbs-ibs-v19';
 const CORE_ASSETS = [
   './',
   './index.html',

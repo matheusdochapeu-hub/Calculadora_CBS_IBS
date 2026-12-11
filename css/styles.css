@@ -744,6 +744,98 @@ h1, h2, h3 {
   color: var(--ink-soft);
 }
 
+.hint-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.hint-link:hover {
+  color: var(--primary-deep);
+}
+
+/* Guia visual do Livro-Caixa (IRPF) */
+.deduction-guide {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+
+.deduction-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.deduction-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.deduction-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .deduction-cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.deduction-col {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+}
+
+.deduction-col.ok {
+  background: var(--success-soft2);
+  border-color: var(--success-line);
+  color: var(--success-ink);
+}
+
+.deduction-col.no {
+  background: var(--danger-soft2);
+  border-color: var(--danger-line);
+  color: var(--danger-ink);
+}
+
+.deduction-col-title {
+  font-weight: 700;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.deduction-col ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deduction-col li {
+  line-height: 1.42;
+}
+
+.deduction-foot {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
