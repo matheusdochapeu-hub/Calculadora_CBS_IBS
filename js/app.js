@@ -367,17 +367,17 @@
       '</button>';
     }).join('');
 
-    // Autocomplete de municípios
-    var filteredMunis = MUNIS.search(state.muniQuery, 14);
+    // Autocomplete nos 5.571 municípios brasileiros (IBGE oficial)
+    var filteredMunis = MUNIS.search(state.muniQuery, 20);
     var dropdownItems = filteredMunis.map(function (m) {
       return '<button type="button" class="muni-item" data-action="select-muni" data-ibge="' + m.ibge + '">' +
         '<div><div class="m-name">' + esc(m.nome) + ' - ' + esc(m.uf) + '</div>' +
-        '<div class="m-ibge">IBGE ' + m.ibge + '</div></div>' +
+        '<div class="m-ibge">IBGE ' + m.ibge + (m.curated ? ' · Ref. verificada' : '') + '</div></div>' +
         '<span class="m-iss">ISS ' + fmtPct(m.iss) + '</span>' +
       '</button>';
     }).join('') +
       '<button type="button" class="muni-item" data-action="select-muni" data-ibge="custom">' +
-        '<div><div class="m-name">✏️ Outro município (informar manualmente)</div>' +
+        '<div><div class="m-name">✏️ Outro local / informar manualmente</div>' +
         '<div class="m-ibge">Defina a alíquota municipal entre 2% e 5%</div></div>' +
         '<span class="m-iss">Manual</span>' +
       '</button>';
@@ -491,6 +491,11 @@
             '<input id="inpIssAliq" type="number" step="0.01" min="0" max="5" inputmode="decimal" value="' + Number(state.issAliquotaPct).toFixed(2) + '">' +
             '<span class="suffix">%</span>' +
           '</div>' +
+          '<div class="chip-row">' +
+            [2, 2.5, 3, 3.5, 4, 5].map(function (rate) {
+              return '<button type="button" class="chip' + (Math.abs(Number(state.issAliquotaPct) - rate) < 0.005 ? ' active' : '') + '" data-action="quick-iss" data-val="' + rate + '">' + String(rate).replace('.', ',') + '%</button>';
+            }).join('') +
+          '</div>' +
           '<div class="hint">' + esc(muniObs) + '</div>' +
         '</div>';
     } else if (state.issModo === 'fixo') {
@@ -543,12 +548,14 @@
           '<div class="card">' +
             '<div class="card-head">' +
               '<h2 class="card-title">3. Município e ISS Municipal</h2>' +
-              '<span class="badge terracotta">126 municípios IBGE</span>' +
+              '<span class="badge terracotta">' + MUNIS.TOTAL_COUNT.toLocaleString('pt-BR') + ' municípios (Brasil)</span>' +
             '</div>' +
             '<div class="field muni-wrap">' +
               '<label for="inpMuniSearch">Município onde o serviço é prestado</label>' +
-              '<input id="inpMuniSearch" type="text" autocomplete="off" placeholder="Digite a cidade, UF ou código IBGE..." value="' + esc(state.muniDropdownOpen ? state.muniQuery : (snap.muniObj ? (snap.muniObj.nome + ' - ' + snap.muniObj.uf) : (state.municipioCustomNome || ''))) + '">' +
-              '<div id="muniDropdown" class="muni-dropdown' + (state.muniDropdownOpen ? '' : ' hidden') + '">' + dropdownItems + '</div>' +
+              '<div class="muni-input-wrap">' +
+                '<input id="inpMuniSearch" type="text" autocomplete="off" placeholder="Digite qualquer cidade do Brasil, UF ou código IBGE..." value="' + esc(state.muniDropdownOpen ? state.muniQuery : (snap.muniObj ? (snap.muniObj.nome + ' - ' + snap.muniObj.uf) : (state.municipioCustomNome || ''))) + '">' +
+                '<div id="muniDropdown" class="muni-dropdown' + (state.muniDropdownOpen ? '' : ' hidden') + '">' + dropdownItems + '</div>' +
+              '</div>' +
               '<div class="chip-row">' + popularChips + '</div>' +
             '</div>' +
             (state.municipioIbge === 'custom'
@@ -1560,6 +1567,9 @@
       } else if (action === 'set-iss-modo') {
         state.issModo = target.getAttribute('data-val');
         renderAll();
+      } else if (action === 'quick-iss') {
+        state.issAliquotaPct = parseFloat(target.getAttribute('data-val')) || 2.0;
+        renderAll();
       } else if (action === 'delete-note') {
         var idDel = target.getAttribute('data-id');
         state.notes = state.notes.filter(function (n) { return n.id !== idDel; });
@@ -1695,16 +1705,16 @@
         state.muniDropdownOpen = true;
         var dd = document.getElementById('muniDropdown');
         if (dd) {
-          var list = MUNIS.search(state.muniQuery, 14);
+          var list = MUNIS.search(state.muniQuery, 20);
           dd.innerHTML = list.map(function (m) {
             return '<button type="button" class="muni-item" data-action="select-muni" data-ibge="' + m.ibge + '">' +
               '<div><div class="m-name">' + esc(m.nome) + ' - ' + esc(m.uf) + '</div>' +
-              '<div class="m-ibge">IBGE ' + m.ibge + '</div></div>' +
+              '<div class="m-ibge">IBGE ' + m.ibge + (m.curated ? ' · Ref. verificada' : '') + '</div></div>' +
               '<span class="m-iss">ISS ' + fmtPct(m.iss) + '</span>' +
             '</button>';
           }).join('') +
             '<button type="button" class="muni-item" data-action="select-muni" data-ibge="custom">' +
-              '<div><div class="m-name">✏️ Outro município (informar manualmente)</div>' +
+              '<div><div class="m-name">✏️ Outro local / informar manualmente</div>' +
               '<div class="m-ibge">Defina a alíquota municipal entre 2% e 5%</div></div>' +
               '<span class="m-iss">Manual</span>' +
             '</button>';

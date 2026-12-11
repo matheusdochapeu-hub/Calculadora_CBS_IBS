@@ -60,15 +60,25 @@ test('2. Profissões iniciais possuem códigos oficiais RFB (LC 116, NBS, CST 20
   assert.strictEqual(psico.simplesNacional.sujeitoFatorR, true);
 });
 
-test('3. Base interna de municípios contém 126 municípios IBGE incluindo Ribeirão Preto (2%) e São Paulo (2%)', () => {
-  assert.ok(MUNIS.MUNICIPIOS.length >= 120);
+test('3. Base interna de municípios contém todos os 5.571 municípios brasileiros (IBGE oficial RFB) com busca instantânea', () => {
+  assert.ok(MUNIS.MUNICIPIOS.length >= 5570, `Esperado >= 5570, obtido ${MUNIS.MUNICIPIOS.length}`);
+  assert.strictEqual(MUNIS.TOTAL_COUNT, MUNIS.MUNICIPIOS.length);
   const rp = MUNIS.getByIbge('3543402');
   assert.ok(rp);
   assert.strictEqual(rp.nome, 'Ribeirão Preto');
   assert.strictEqual(rp.uf, 'SP');
   assert.strictEqual(rp.iss, 2.0);
-  const resSearch = MUNIS.search('ribeirao');
+  const resSearch = MUNIS.search('ribeirao preto');
   assert.strictEqual(resSearch[0].ibge, '3543402');
+  const resPartial = MUNIS.search('ribeirao');
+  assert.ok(resPartial.some(m => m.ibge === '3543402') && resPartial.some(m => m.ibge === '2611804'));
+  // Testa municípios pequenos do interior do Brasil
+  const brodowski = MUNIS.search('brodowski');
+  assert.ok(brodowski.length > 0 && brodowski[0].nome === 'Brodowski' && brodowski[0].uf === 'SP');
+  const bora = MUNIS.search('bora sp');
+  assert.ok(bora.some(m => m.nome === 'Borá' && m.uf === 'SP'));
+  const serra = MUNIS.search('serra da saudade');
+  assert.ok(serra.length > 0 && serra[0].uf === 'MG');
 });
 
 test('4. Cálculo Oficial 2027 (Resolução SF 61/2026 + Art. 347 LC 214/2025): CBS 4,16% + IBS 0,04% sobre base pós-ISS', () => {

@@ -20,7 +20,7 @@ Aplicativo Web Progressivo (**PWA instalável e offline-first**) desenvolvido pa
    - Alerta inteligente de **Nanoempreendedor** (faturamento anual ≤ R$ 40.500 / R$ 3.375/mês, dispensado de CNPJ Técnico e CBS/IBS até 31/12/2028 conforme Ato Conjunto RFB/CGIBS nº 6/2026).
 
 3. **Base Interna de Municípios & ISS Municipal:**
-   - **126 municípios brasileiros** com código IBGE oficial extraído do banco da Receita Federal (`calculadora-rtc-oficial.db`), busca instantânea sem acento, alíquota de ISS editável (2% a 5%), modo **ISS Fixo Autônomo** e suporte a município personalizado.
+   - **Todos os 5.571 municípios brasileiros** (100% do Brasil) com código IBGE oficial extraído diretamente do banco da Receita Federal (`calculadora-rtc-oficial.db`), busca instantânea sem acento (por cidade, UF ou IBGE), 126 capitais/polos com alíquota curada, atalhos rápidos de ISS (`2%`, `2,5%`, `3%`, `3,5%`, `4%`, `5%`), modo **ISS Fixo Autônomo** e suporte a entrada manual.
 
 4. **Cálculo Oficial de CBS e IBS (Já Descontando o ISS):**
    - Reproduz fielmente `NfseService.java` (exclusão do ISS da base de cálculo de 2026 a 2032), `CalculoCbsIbsService.java` e `ArredondamentoUtils.java` (`HALF_EVEN` / ABNT NBR 5891).

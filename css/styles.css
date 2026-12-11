@@ -856,7 +856,7 @@ input:focus, select:focus {
 }
 
 /* ---------- Autocomplete Municipality ---------- */
-.muni-wrap {
+.muni-input-wrap {
   position: relative;
 }
 
