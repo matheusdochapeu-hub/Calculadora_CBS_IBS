@@ -595,7 +595,7 @@
                 '<label for="selModoRegra">Base das Alíquotas CBS/IBS</label>' +
                 '<select id="selModoRegra">' +
                   '<option value="oficial_sf61"' + (state.modoRegraCbs === 'oficial_sf61' ? ' selected' : '') + '>Oficial RFB · SF 61/2026 (CBS 10,4% + IBS 0,1%)</option>' +
-                  '<option value="cheia_105"' + (state.modoRegraCbs === 'cheia_105' ? ' selected' : '') + '>Sem redutor -0,1 p.p. (CBS 10,5% + IBS 0,1% · App Fisio)</option>' +
+                  '<option value="cheia_105"' + (state.modoRegraCbs === 'cheia_105' ? ' selected' : '') + '>Sem redutor -0,1 p.p. (CBS 10,5% + IBS 0,1%)</option>' +
                   '<option value="custom"' + (state.modoRegraCbs === 'custom' ? ' selected' : '') + '>Personalizar alíquotas nominais</option>' +
                 '</select>' +
               '</div>' +
